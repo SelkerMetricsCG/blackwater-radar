@@ -111,6 +111,12 @@ npx wrangler deploy      # Worker "radar": ./web plus site_worker.js; Node must 
 - "Make current map & settings my default" saves to `localStorage['radar.default']`. A new control must be
   added to `DEF_CHECKS` / `DEF_SELECTS` (or saved explicitly, like `stMode` and `stWin`), and old saved
   keys should keep restoring.
+- "Share this map" (2026-12-01) builds a link from the same state (`captureState`): `?r=sierra&on=radar,stations&at=lat,lng,zoom`
+  plus `b=` (basemap) and `set=key:value,...` for settings that differ from the standard opening. `on` names are the
+  `DEF_CHECKS` ids without `ly`, lower-cased, so a new layer in `DEF_CHECKS` is shareable with no extra work; a new
+  chip variable goes in `LINK_VARS` too. A link with `on`/`at`/`b`/`set` opens on top of the standard opening and
+  leaves the viewer's saved default alone; `?r=` alone still loads the saved default. Phones get the system share
+  sheet (the installed app has no browser menu), computers get the link copied. Tests: `tests/test_map_share.py`.
 
 ## Webcams (`webcams.py`, rebuilt by the hourly job)
 - Sources: AlertWest (fire PTZ cams plus the DOT road, FAA and utility cams it aggregates; road vs fire comes

@@ -135,6 +135,9 @@
   <div class="sec" id="mydefault">
     <div style="display:flex;gap:6px;align-items:center"><button class="chip" id="saveDefault" style="flex:1;text-align:center" title="remember the current view, basemap, layers and settings">Make current map &amp; settings my default</button><button class="chip" id="clearDefault" style="flex:0 0 auto;display:none" title="go back to the standard opening view">forget</button></div>
     <div class="muted" id="defaultInfo" style="margin-top:4px"></div>
+    <button class="chip" id="shareMap" style="width:100%;text-align:center;margin-top:8px" title="a link that opens this region, view, basemap, layers and settings">Share this map</button>
+    <input id="shareUrl" readonly hidden style="width:100%;box-sizing:border-box;margin-top:4px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit;font-size:12px">
+    <div class="muted" id="shareInfo" style="margin-top:4px"></div>
   </div>
 
   <div class="sec">
@@ -539,7 +542,8 @@
   (function () {
     const sel = $('regionSel');
     Object.entries(window.REGIONS || {}).forEach(([k, r]) => { const o = document.createElement('option'); o.value = k; o.textContent = r.name; if (k === window.REGION) o.selected = true; sel.appendChild(o); });
-    sel.onchange = () => { const u = new URL(location.href); u.searchParams.set('r', sel.value); location.href = u.toString(); };
+    // a shared link's view and layers belong to its region, so switching region drops them
+    sel.onchange = () => { const u = new URL(location.href); ['at', 'b', 'on', 'set'].forEach(k => u.searchParams.delete(k)); u.searchParams.set('r', sel.value); location.href = u.toString(); };
     // first visit with no saved choice: offer the region the phone is in
     let saved = null; try { saved = localStorage.getItem('radar.region.chosen'); } catch (e) {}
     if (!saved && !new URLSearchParams(location.search).get('r') && navigator.geolocation) {
@@ -3407,43 +3411,125 @@ void main() {
     $('clearDefault').style.display = d ? '' : 'none';
     $('defaultInfo').textContent = d ? 'Saved ' + d.when + ' · this map loads on every visit from this device' : 'Set the map up the way you like it, then save it here';
   }
-  $('saveDefault').onclick = () => {
-    const d = readDefault() || {};
-    d.when = new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  // the map as it is now: basemap, every switch, dropdown, slider and chip choice, and this region's view
+  function captureState() {
+    const d = {};
     d.base = (document.querySelector('input[name=base]:checked') || {}).value;
     d.checks = {}; DEF_CHECKS.forEach(id => { if ($(id)) d.checks[id] = $(id).checked; });
     d.selects = {}; DEF_SELECTS.forEach(id => { if ($(id)) d.selects[id] = $(id).value; });
     d.ranges = {}; DEF_RANGES.forEach(id => { if ($(id)) d.ranges[id] = $(id).value; });
     d.stWin = stWin; d.stMode = stMode; d.skiWin = skiWin; d.buoyMode = buoyMode; d.swLook = swLook;
     d.snMode = snMode; d.snEl = snEl; d.snWin = snWin; d.snDepth = snDepth;
-    d.views = d.views || {}; d.views[window.REGION] = { c: [map.getCenter().lat, map.getCenter().lng], z: map.getZoom() };
+    d.views = {}; d.views[window.REGION] = { c: [map.getCenter().lat, map.getCenter().lng], z: map.getZoom() };
+    return d;
+  }
+  $('saveDefault').onclick = () => {
+    const old = readDefault() || {}, now = captureState();     // keep the other regions' saved views
+    const d = Object.assign({}, old, now, { views: Object.assign({}, old.views, now.views) });
+    d.when = new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     try { localStorage.setItem(DEF_KEY, JSON.stringify(d)); } catch (e) {}
     defaultInfo();
   };
   $('clearDefault').onclick = () => { try { localStorage.removeItem(DEF_KEY); } catch (e) {} defaultInfo(); };
-  function applyDefault() {
-    const d = migrateDefault(readDefault()); if (!d) return;
+  function applyState(d) {
     if (d.base && bases[d.base]) { const r = document.querySelector('input[name=base][value="' + d.base + '"]'); if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event('change')); } }
     for (const id in d.ranges || {}) { const el = $(id); if (el) { el.value = d.ranges[id]; el.dispatchEvent(new Event('input')); } }
-    for (const id in d.selects || {}) { const el = $(id); if (el && el.value !== d.selects[id]) { el.value = d.selects[id]; if (id === 'rvModeSel') el.dispatchEvent(new Event('change')); } }
-    if (d.stWin) stWin = String(d.stWin);
+    for (const id in d.selects || {}) {
+      const el = $(id), v = d.selects[id];
+      if (el && el.value !== v && Array.from(el.options || []).some(o => o.value === v)) { el.value = v; if (id === 'rvModeSel') el.dispatchEvent(new Event('change')); }
+    }
+    if (d.stWin && /^\d{1,3}$/.test(String(d.stWin))) stWin = String(d.stWin);
     if (d.skiWin && SKI_WINS.some(([k]) => k === d.skiWin)) skiWin = String(d.skiWin);
     const sm = d.stMode || (d.selects || {}).stModeSel;     // older saves kept the mode in a dropdown
     if (sm && sm !== stMode) setStMode(sm);
     if (d.buoyMode) setBuoyMode(d.buoyMode);
     if (d.swLook) setSwLook(d.swLook);
-    if (d.snMode) snMode = d.snMode;
+    if (['stations', 'basins', 'both'].includes(d.snMode)) snMode = d.snMode;
     if (d.snEl) setSnEl(d.snEl);
-    if (d.snWin) snWin = String(d.snWin);
-    if (d.snDepth) snDepth = String(d.snDepth);
+    if (SN_WINS.includes(String(d.snWin))) snWin = String(d.snWin);
+    if (SN_DEPTHS.includes(String(d.snDepth))) snDepth = String(d.snDepth);
     DEF_CHECKS.forEach(id => { const el = $(id); if (el && el.closest('.opt') && el.closest('.opt').hidden) return; const want = !!(d.checks || {})[id]; if (el && el.checked !== want) { el.checked = want; el.dispatchEvent(new Event('change')); } });
     document.querySelectorAll('.grp').forEach(g => { if (g.querySelector('.body > .opt > input:checked')) g.classList.remove('closed'); });
     if (window.updateGroupCounts) window.updateGroupCounts();
     const v = (d.views || {})[window.REGION];
     if (v) map.setView(v.c, v.z);
   }
+  function applyDefault() { const d = migrateDefault(readDefault()); if (d) applyState(d); }
+
+  // ---------- shared links: ?r=sierra&on=radar,stations&at=39.100,-120.200,8 ----------
+  // r = region, on = the layers switched on (all others off), at = lat,lng,zoom, b = basemap,
+  // set = other settings that differ from the standard opening, as key:value pairs (stMode:snow,stWin:72)
+  // BEGIN mapLink (tests/test_map_share.py runs this block under node)
+  const LINK_VARS = ['stWin', 'stMode', 'skiWin', 'buoyMode', 'swLook', 'snMode', 'snEl', 'snWin', 'snDepth'];
+  const linkName = id => id.replace(/^ly/, '').toLowerCase();
+  function linkFromState(d, std, region) {
+    const parts = ['r=' + encodeURIComponent(region)];
+    const on = Object.keys(d.checks || {}).filter(id => /^ly/.test(id) && d.checks[id]).map(linkName);
+    parts.push('on=' + on.join(','));
+    const v = (d.views || {})[region];
+    if (v) parts.push('at=' + v.c[0].toFixed(3) + ',' + v.c[1].toFixed(3) + ',' + Math.round(v.z));
+    if (d.base && d.base !== std.base) parts.push('b=' + encodeURIComponent(d.base));
+    const set = [];
+    Object.keys(std.checks || {}).filter(id => !/^ly/.test(id)).forEach(id => { if (!!(d.checks || {})[id] !== !!std.checks[id]) set.push(id + ':' + ((d.checks || {})[id] ? 1 : 0)); });
+    ['selects', 'ranges'].forEach(g => Object.keys(std[g] || {}).forEach(id => { const x = (d[g] || {})[id]; if (x != null && String(x) !== String(std[g][id])) set.push(id + ':' + encodeURIComponent(x)); }));
+    LINK_VARS.forEach(k => { if (d[k] != null && String(d[k]) !== String(std[k])) set.push(k + ':' + encodeURIComponent(d[k])); });
+    if (set.length) parts.push('set=' + set.join(','));
+    return '?' + parts.join('&');
+  }
+  // a link with on, at, b or set opens exactly what it says, on top of the standard opening (not the viewer's saved default);
+  // a link with only r (or nothing) returns null and the saved default applies as before
+  function stateFromLink(search, std, region) {
+    const q = new URLSearchParams(search);
+    if (!['on', 'at', 'b', 'set'].some(k => q.has(k))) return null;
+    const d = JSON.parse(JSON.stringify(std));
+    if (q.has('b') && /^[a-z]{1,12}$/.test(q.get('b'))) d.base = q.get('b');
+    if (q.has('on')) {
+      const want = q.get('on').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
+      Object.keys(d.checks).filter(id => /^ly/.test(id)).forEach(id => { d.checks[id] = want.includes(linkName(id)); });
+    }
+    const at = (q.get('at') || '').split(',').map(Number);
+    if (at.length === 3 && at.every(Number.isFinite) && Math.abs(at[0]) <= 90 && Math.abs(at[1]) <= 180 && at[2] >= 3 && at[2] <= 18) {
+      d.views = {}; d.views[region] = { c: [at[0], at[1]], z: Math.round(at[2]) };
+    }
+    const keys = {};                                          // lower-case key -> [group, real key]
+    Object.keys(d.checks).filter(id => !/^ly/.test(id)).forEach(id => { keys[id.toLowerCase()] = ['checks', id]; });
+    ['selects', 'ranges'].forEach(g => Object.keys(d[g] || {}).forEach(id => { keys[id.toLowerCase()] = [g, id]; }));
+    LINK_VARS.forEach(k => { keys[k.toLowerCase()] = [null, k]; });
+    (q.get('set') || '').split(',').forEach(pair => {
+      const i = pair.indexOf(':'); if (i < 1) return;
+      const k = keys[pair.slice(0, i).trim().toLowerCase()], v = pair.slice(i + 1).trim();
+      if (!k || !/^[\w.\-]{1,24}$/.test(v)) return;
+      if (k[0] === 'checks') { if (v === '0' || v === '1') d.checks[k[1]] = v === '1'; }
+      else if (k[0]) d[k[0]][k[1]] = v;
+      else d[k[1]] = v;
+    });
+    return d;
+  }
+  // END mapLink
+  const STD_STATE = captureState();                           // the standard opening, before any saved default or link
+  STD_STATE.views[window.REGION] = { c: [REG.home[0], REG.home[1]], z: REG.home[2] || 7 };
+  function shareLink() {
+    const path = location.pathname.replace(/index\.html$/, '');
+    return location.origin + path + linkFromState(captureState(), STD_STATE, window.REGION);
+  }
+  $('shareMap').onclick = async () => {
+    const url = shareLink(), box = $('shareUrl'), info = $('shareInfo');
+    box.value = url; box.hidden = false; info.textContent = '';
+    // phones get the system share sheet (Messages, email ...); computers get the link copied
+    if (navigator.share && window.matchMedia && matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({ title: 'Blackwater Radar · ' + REG.name, url: url }); info.textContent = 'Opens this region, view and these layers'; return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(url); info.textContent = 'Link copied · it opens this region, view and these layers'; }
+    catch (e) { box.focus(); box.select(); info.textContent = 'Copy the link above'; }
+  };
+  $('shareUrl').onfocus = e => e.target.select();
   defaultInfo();
-  applyDefault();
+  const linked = stateFromLink(location.search, STD_STATE, window.REGION);
+  if (linked) {
+    applyState(linked);
+    $('defaultInfo').textContent = 'Opened from a shared link' + (readDefault() ? ' · your saved default is unchanged' : '');
+  } else applyDefault();
 })();
 </script>
 </body>

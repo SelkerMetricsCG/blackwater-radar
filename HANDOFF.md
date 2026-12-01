@@ -3,6 +3,13 @@
 Read `CLAUDE.md` in this folder for how the site works. Two pieces of work are open (2 and 3).
 Pushes and deploys: Chris runs them from Run-button blocks (format in `../CLAUDE.md`); read his Terminal panel afterwards.
 
+## 14. Shared links and "Share this map" (2026-12-01)
+- Links carry layers, view, basemap and settings; a "Share this map" button makes one (format in `CLAUDE.md`,
+  map.html conventions; why in `HISTORY.md`). Checked locally in the in-app browser: link opens Sierra with
+  precipitation stations at the linked view; Share → link → reopen gives the same map; `?r=` alone still loads a
+  saved default; region switch drops the link's view; phone layout shows the button. 117 map tests pass.
+- Not checkable here: the phone share sheet itself (`navigator.share`), which only Chris's phone can show.
+
 ## 13. Sun & shade layer: LIVE 2026-09-30 19:3x (pushed `0dafb39`, deploy version 604403c2)
 - Checked live 19:40: page = `web/index.html`; tiles through the Worker identical to local (200, immutable);
   a missing tile 404 with 5-min cache; GPU vs JS 2,000/2,000 pixels; popup readout at Colchuck; no console errors.
