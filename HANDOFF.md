@@ -9,6 +9,9 @@ Pushes and deploys: Chris runs them from Run-button blocks (format in `../CLAUDE
   precipitation stations at the linked view; Share → link → reopen gives the same map; `?r=` alone still loads a
   saved default; region switch drops the link's view; phone layout shows the button. 117 map tests pass.
 - Not checkable here: the phone share sheet itself (`navigator.share`), which only Chris's phone can show.
+- Same day: point popup keeps the NWS forecast link over water ("NWS marine point forecast"; the hourly API
+  answers MarineForecastNotSupported there). Checked locally: ocean click shows the marine link, land click under
+  radar echoes shows the hourly chart and link.
 
 ## 13. Sun & shade layer: LIVE 2026-09-30 19:3x (pushed `0dafb39`, deploy version 604403c2)
 - Checked live 19:40: page = `web/index.html`; tiles through the Worker identical to local (200, immutable);

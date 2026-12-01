@@ -3333,18 +3333,24 @@ void main() {
       }
     }
     render('<div style="color:#666">loading hourly forecast…</div>');
-    // NWS hourly point forecast (US only)
+    // NWS hourly point forecast (US only). Over water the API has no hourly forecast (it answers
+    // MarineForecastNotSupported), but forecast.weather.gov still gives a marine point forecast, so the link always shows.
     try {
       const pt = await (await fetch('https://api.weather.gov/points/' + ll.lat.toFixed(4) + ',' + ll.lng.toFixed(4))).json();
       const url = pt.properties && pt.properties.forecastHourly;
       if (url) {
-        const hf = await (await fetch(url)).json();
-        const periods = (hf.properties || {}).periods || [];
-        if (periods.length) {
-          const now = periods[0];
-          sec.push('<div style="margin-top:6px;color:#666">NWS hourly forecast</div><div>' + now.shortForecast + ', ' + now.temperature + '°F, wind ' + now.windSpeed + ' ' + now.windDirection + '</div>' + meteogram(periods) +
-            '<div style="font-size:11px"><a href="https://forecast.weather.gov/MapClick.php?lat=' + ll.lat.toFixed(4) + '&lon=' + ll.lng.toFixed(4) + '" target="_blank" rel="noopener">full NWS point forecast</a></div>');
-        }
+        let periods = [], marine = false;
+        try {
+          const hf = await (await fetch(url)).json();
+          periods = (hf.properties || {}).periods || [];
+          marine = /MarineForecastNotSupported/.test(hf.type || '');
+        } catch (e) { /* hourly forecast unavailable; the link still works */ }
+        const page = 'https://forecast.weather.gov/MapClick.php?lat=' + ll.lat.toFixed(4) + '&lon=' + ll.lng.toFixed(4);
+        let body;
+        if (periods.length) { const now = periods[0]; body = '<div>' + now.shortForecast + ', ' + now.temperature + '°F, wind ' + now.windSpeed + ' ' + now.windDirection + '</div>' + meteogram(periods); }
+        else body = '<div style="color:#666">' + (marine ? 'NWS has no hourly forecast over water' : 'hourly forecast not available right now') + '</div>';
+        sec.push('<div style="margin-top:6px;color:#666">' + (marine ? 'NWS forecast' : 'NWS hourly forecast') + '</div>' + body +
+          '<div style="font-size:11px"><a href="' + page + '" target="_blank" rel="noopener">' + (marine ? 'NWS marine point forecast' : 'full NWS point forecast') + '</a></div>');
       }
     } catch (err) { /* outside NWS coverage or offline */ }
     sec.push('<div style="color:#666;font-size:11px;margin-top:6px">station windows follow the Weather stations selection (' + w + ' h)</div>');

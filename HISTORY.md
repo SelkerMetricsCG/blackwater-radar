@@ -19,3 +19,13 @@ the state of open work is in `HANDOFF.md`.
 - Who decided: Chris asked for the link option and the share button. Claude chose the link format and that a
   shared link leaves the viewer's own saved default untouched.
 - Files: `map.html`, `tests/test_map_share.py`, `CLAUDE.md`, `HANDOFF.md`.
+
+## 2026-12-01: NWS forecast link over water
+- What: the point popup always shows the NWS forecast link where NWS covers the spot. Over water it reads
+  "NWS marine point forecast", with a line saying NWS has no hourly forecast there.
+- Why: Chris clicked the Santa Barbara Channel and got no NWS link. NWS's hourly API answers "Marine Forecast
+  Not Supported" for ocean points, and the popup hid the link with the chart. NWS's own forecast page still gives
+  a marine point forecast there. Chris suspected clicking over radar echoes; a land click under 2.5 in of radar
+  rain showed the link normally, so radar was not the cause.
+- Who decided: Chris asked for the fix. Claude chose the wording.
+- Files: `map.html`, `HANDOFF.md`.
