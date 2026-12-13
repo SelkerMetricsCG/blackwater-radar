@@ -879,7 +879,18 @@
     return L.divIcon({ className: '', iconSize: [16, 16], iconAnchor: [8, 8], popupAnchor: [0, -8],
       html: '<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#fff" fill-opacity=".85" stroke="#333" stroke-width="1.5"/>' + inner + '</svg>' });
   }
-  function snLink(s) { const m = /^(\d+):/.exec(s.id); return s.net !== 'BC' && m ? 'https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=' + m[1] : null; }
+  // Pacific Northwest SNOTEL sites open NRCS's period-of-record snow water equivalent plot for the current water year
+  // (Oct-Sep, named by the year it ends in); everything else keeps the NRCS site page. s.name is NRCS's station name.
+  function snLink(s) {
+    const m = /^(\d+):([A-Z]{2}):/.exec(s.id);
+    if (!m || s.net === 'BC') return null;
+    if (s.net === 'SNTL' && ['WA', 'OR', 'ID', 'MT'].indexOf(m[2]) >= 0) {
+      const d = new Date(), wy = d.getFullYear() + (d.getMonth() >= 9 ? 1 : 0);
+      // Hozomeen Camp (991:WA) has no SWE sensor, only snow depth, and NRCS has no SWE plot page for it
+      return 'https://nwcc-apps.sc.egov.usda.gov/awdb/site-plots/POR/' + (s.id === '991:WA:SNTL' ? 'SNWD' : 'WTEQ') + '/' + m[2] + '/' + encodeURIComponent(s.name) + '.html?showYears=' + wy;
+    }
+    return 'https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=' + m[1];
+  }
   function snCard(s) {
     const row = (k, v) => '<div>' + k + ': ' + v + '</div>';
     let h = '<div style="font:13px system-ui;min-width:230px"><b>' + s.name + '</b> <span style="color:#666">' + ({ SNTL: 'SNOTEL', SCAN: 'SCAN soil site', BC: 'BC snow pillow' }[s.net] || s.net) + (s.elev ? ' · ' + Math.round(s.elev).toLocaleString() + ' ft' : '') + '</span>';
@@ -901,7 +912,7 @@
     if (ds.length) h += '<table style="border-collapse:collapse;font-variant-numeric:tabular-nums;margin:6px 0 2px"><tr><th style="text-align:left;padding:1px 6px 1px 0;font-weight:600">Soil</th><th style="padding:1px 6px;font-weight:600">moisture</th><th style="padding:1px 6px;font-weight:600">temp</th></tr>' +
       ds.map(d => '<tr><td style="padding:1px 6px 1px 0;color:#666">' + d + ' in</td><td style="padding:1px 6px;text-align:right">' + (s.soil[d].m != null ? s.soil[d].m.toFixed(1) + '%' : '–') + '</td><td style="padding:1px 6px;text-align:right">' + (s.soil[d].t != null ? Math.round(s.soil[d].t) + '°F' : '–') + '</td></tr>').join('') + '</table>';
     const link = snLink(s), when = s.t ? (s.net === 'BC' ? new Date(s.t * 1000).toLocaleDateString() : new Date(s.t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : '';
-    h += '<div style="color:#666;margin-top:4px">' + (when ? 'last report ' + when : '') + (link ? (when ? ' · ' : '') + '<a href="' + link + '" target="_blank" rel="noopener">station page</a>' : '') + '</div></div>';
+    h += '<div style="color:#666;margin-top:4px">' + (when ? 'last report ' + when : '') + (link ? (when ? ' · ' : '') + '<a href="' + link + '" target="_blank" rel="noopener">' + (link.indexOf('site-plots') >= 0 ? 'snow water equivalent plot' : 'station page') + '</a>' : '') + '</div></div>';
     return h;
   }
   function labelSnotel() {

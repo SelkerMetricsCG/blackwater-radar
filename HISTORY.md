@@ -29,3 +29,13 @@ the state of open work is in `HANDOFF.md`.
   rain showed the link normally, so radar was not the cause.
 - Who decided: Chris asked for the fix. Claude chose the wording.
 - Files: `map.html`, `HANDOFF.md`.
+
+## 2026-12-13: SNOTEL popup link opens the snow water equivalent plot
+- What: for Pacific Northwest SNOTEL sites (WA, OR, ID, MT; the PNW map also holds Montana sites) the popup link now opens
+  NRCS's period-of-record plot, `nwcc-apps.sc.egov.usda.gov/awdb/site-plots/POR/WTEQ/<state>/<station name>.html?showYears=<water year>`,
+  and reads "snow water equivalent plot". Water year is computed from the date (next year from October on). Other regions
+  and SCAN sites keep the NRCS site page. Hozomeen Camp has no SWE sensor, so it opens the snow depth plot (SNWD).
+- Why: Chris asked for links to go to the SWE figure instead of the page of tables.
+- Checked: all 260 PNW SNTL sites tested with curl against the plot URL (259 returned 200; Hozomeen Camp 404 for WTEQ, 200 for SNWD; a made-up name returns 404, so 200 means a real plot page).
+- Who decided: Chris asked; Claude chose to include Montana and the Hozomeen exception.
+- Files: `map.html` (`snLink`, `snCard`), `HISTORY.md`.
