@@ -912,7 +912,7 @@
     if (ds.length) h += '<table style="border-collapse:collapse;font-variant-numeric:tabular-nums;margin:6px 0 2px"><tr><th style="text-align:left;padding:1px 6px 1px 0;font-weight:600">Soil</th><th style="padding:1px 6px;font-weight:600">moisture</th><th style="padding:1px 6px;font-weight:600">temp</th></tr>' +
       ds.map(d => '<tr><td style="padding:1px 6px 1px 0;color:#666">' + d + ' in</td><td style="padding:1px 6px;text-align:right">' + (s.soil[d].m != null ? s.soil[d].m.toFixed(1) + '%' : '–') + '</td><td style="padding:1px 6px;text-align:right">' + (s.soil[d].t != null ? Math.round(s.soil[d].t) + '°F' : '–') + '</td></tr>').join('') + '</table>';
     const link = snLink(s), when = s.t ? (s.net === 'BC' ? new Date(s.t * 1000).toLocaleDateString() : new Date(s.t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : '';
-    h += '<div style="color:#666;margin-top:4px">' + (when ? 'last report ' + when : '') + (link ? (when ? ' · ' : '') + '<a href="' + link + '" target="_blank" rel="noopener">' + (link.indexOf('site-plots') >= 0 ? 'snow water equivalent plot' : 'station page') + '</a>' : '') + '</div></div>';
+    h += '<div style="color:#666;margin-top:4px">' + (when ? 'last report ' + when : '') + (link ? (when ? ' · ' : '') + '<a href="' + link + '" target="_blank" rel="noopener">' + (link.indexOf('/SNWD/') >= 0 ? 'snow depth plot' : link.indexOf('site-plots') >= 0 ? 'snow water equivalent plot' : 'station page') + '</a>' : '') + '</div></div>';
     return h;
   }
   function labelSnotel() {
