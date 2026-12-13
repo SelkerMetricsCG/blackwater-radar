@@ -39,3 +39,13 @@ the state of open work is in `HANDOFF.md`.
 - Checked: all 260 PNW SNTL sites tested with curl against the plot URL (259 returned 200; Hozomeen Camp 404 for WTEQ, 200 for SNWD; a made-up name returns 404, so 200 means a real plot page).
 - Who decided: Chris asked; Claude chose to include Montana and the Hozomeen exception.
 - Files: `map.html` (`snLink`, `snCard`), `HISTORY.md`.
+
+## 2026-12-13: "Show my location" button under the zoom buttons
+- What: a button under the map's plus/minus (top right) asks the device for its position once per tap, centres the map
+  there (zoom 11 or closer) and draws a blue dot with a faint ring for the reported accuracy radius. No tracking, nothing saved.
+  If location is blocked or unavailable it says so in a message.
+- Why: Chris expected a locate-me button there; the page never had one (only the first-visit region pick used location).
+- Checked: locally with a stand-in position near Stevens Pass (button sits under the zoom buttons, dot and ring drawn,
+  map centred, no console errors); 125 map tests pass. The real permission prompt on a phone is not checkable here.
+- Who decided: Chris asked; Claude chose one fix per tap and the zoom level.
+- Files: `map.html`, `HISTORY.md`.

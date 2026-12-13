@@ -494,6 +494,38 @@
   // ---------- map & basemaps ----------
   const map = L.map('map', { zoomControl: true, minZoom: 5, maxZoom: 17, worldCopyJump: false }).setView(LVN, REG.home[2] || 7);
   map.zoomControl.setPosition('topright');
+
+  // ---------- locate me: a button under the zoom buttons centres the map on this device and marks the spot ----------
+  // One fix per tap (no tracking). The blue dot is the reported position and the faint ring is the reported accuracy radius.
+  (function () {
+    let dot = null, ring = null;
+    const ctl = L.control({ position: 'topright' });
+    ctl.onAdd = function () {
+      const div = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
+      const a = L.DomUtil.create('a', '', div);
+      a.id = 'locateMe'; a.href = '#'; a.title = 'Show my location'; a.setAttribute('role', 'button'); a.setAttribute('aria-label', 'Show my location');
+      a.innerHTML = '<svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:middle"><circle cx="9" cy="9" r="5" fill="none" stroke="#333" stroke-width="1.6"/><circle cx="9" cy="9" r="1.8" fill="#333"/><path d="M9 1v3M9 14v3M1 9h3M14 9h3" stroke="#333" stroke-width="1.6"/></svg>';
+      L.DomEvent.disableClickPropagation(div);
+      L.DomEvent.on(a, 'click', function (e) {
+        L.DomEvent.preventDefault(e);
+        if (!navigator.geolocation) { alert('This browser does not report a location.'); return; }
+        a.style.opacity = .4;
+        navigator.geolocation.getCurrentPosition(function (p) {
+          a.style.opacity = 1;
+          const ll = [p.coords.latitude, p.coords.longitude];
+          if (dot) { map.removeLayer(dot); map.removeLayer(ring); }
+          ring = L.circle(ll, { radius: p.coords.accuracy || 0, color: '#1a73e8', weight: 1, fillOpacity: .12, interactive: false }).addTo(map);
+          dot = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2, fillColor: '#1a73e8', fillOpacity: 1, interactive: false }).addTo(map);
+          map.setView(ll, Math.max(map.getZoom(), 11));
+        }, function (err) {
+          a.style.opacity = 1;
+          alert(err.code === 1 ? 'Location is blocked for this page. Allow it in the browser or phone settings, then tap again.' : 'Could not get a location. Try again outdoors or with Wi-Fi on.');
+        }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+      });
+      return div;
+    };
+    ctl.addTo(map);
+  })();
   const esri = p => 'https://server.arcgisonline.com/ArcGIS/rest/services/' + p + '/MapServer/tile/{z}/{y}/{x}';
   const esriAttr = 'Tiles &copy; Esri';
   const bases = {
