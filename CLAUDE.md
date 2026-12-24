@@ -55,7 +55,7 @@ Northwest window, R2 paths without a region prefix, and drag-and-drop deploys). 
 ## How it runs (GitHub Actions, all free tier)
 | Workflow | When | Does |
 |---|---|---|
-| `capture.yml` | every 15 min, started by Worker `radar-cron` | `REGION=<r> python cloud.py radar` for each region: radar/satellite frames, accumulation overlays, alerts, air quality (`airquality.py`), fires (`fires.py`), `<r>/frames.js` |
+| `capture.yml` | every 15 min, started by Worker `radar-cron` | `REGION=<r> python cloud.py radar` for each region: radar/satellite frames, accumulation overlays, alerts, air quality (`airquality.py`), fires (`fires.py`), WSDOT road conditions (`roads.py`, pnw), `<r>/frames.js` |
 | `hourly.yml` | minute 4 each hour, started by `radar-cron`; one job per region | `python cloud.py hourly`: snotel, stations, rivers, forecast, MRMS (Pass 2; Pass 1, then radar-only, when Pass 2 is 2 h behind), freezing level, smoke forecast (`smoke.py`, only when a new HRRR run is posted), SNODAS, webcams, avalanche, basins |
 | `rivers.yml` | 15:30 UTC daily | `python rivers/run_rivers.py` → `rivers/<key>/`, `rivers/index.js` |
 | `tests.yml` | every push/PR | `python -m pytest tests/ -v` |
@@ -104,7 +104,7 @@ npx wrangler deploy      # Worker "radar": ./web plus site_worker.js; Node must 
 ## map.html conventions
 - Data comes in by `<script>` tags with a `?t=` cache-buster (the bucket has no CORS header). Globals:
   `RADAR_DATA`, `STATIONS`, `SNOTEL`, `BASINS`, `RIVERS`, `MRMS`, `SNODAS`, `FORECAST`, `FREEZING`, `ALERTS`,
-  `AVALANCHE`, `WEBCAMS`, `AIRQ`, `FIRES`, `PERIMS`, `SMOKE`, `VALUES`.
+  `AVALANCHE`, `WEBCAMS`, `AIRQ`, `FIRES`, `PERIMS`, `SMOKE`, `ROADS`, `VALUES`.
 - Panel: groups are `.sec.grp`; a layer is a `label.opt` checkbox followed by a `.subwrap data-for=<id>`
   that opens only while it is on. The group badge counts `.body > .opt > input:checked`, so sub-controls
   must not sit directly in an `.opt` under `.body`.
@@ -238,6 +238,19 @@ npx wrangler deploy      # Worker "radar": ./web plus site_worker.js; Node must 
   the facing), state `nwps_wave_cache.json` (`nwps_cache.json` is the river forecast's).
   Worker route `/<region>/(currents|swell|nwps)/...` serves the PNGs from R2. Page layers `lySwell`, `lyBeaches`; buoy popup charts.
   Credits: "NOAA GFS-Wave (WAVEWATCH III)", "NOAA NWPS (Seattle, Portland, Medford offices)". Spec `docs/superpowers/specs/2026-10-15-swell-forecast-design.md`.
+- Road conditions (`roads.py`, 2026-12-24, 15-minute job after fires, regions with `"wsdot": True`, pnw only): WSDOT's keyless
+  ArcGIS services under `data.wsdot.wa.gov/arcgis/rest/services/TravelInformation/`: `TravelInfoMtPassReports` (16 passes) and
+  `TravelInfoRoadAlerts` (layers 0 points, 1 lines, 2 closures; dates are true UTC). Writes `data/roads.js` (`window.ROADS`,
+  ~75 kB, one PUT a run); no state file. A failed request raises and the site keeps the previous file; the page flags a file
+  over an hour old. The keyless pass service has **no temperature and an empty report time** (Tiger Mountain's report was 3 days
+  old on 2026-12-24), so the card says so. With the Actions secret `WSDOT_ACCESS_CODE` (free Traveler Information API code, tied to
+  an email; Chris requests it at wsdot.wa.gov/traffic/api) the passes come from that API with both; not yet run against the live API.
+  Never log its URL (the code is in it). Text is WSDOT's as published, minus HTML tags; only the marker colour is ours
+  (`roads.status`, word rules, worst first: closed, chains, traction, snow/ice/slush/frost, wet, bare, else grey). Rest-area
+  notices are dropped; roadwork is behind the `roadWork` checkbox. Terms: "low volume" use, as is, no warranty; credit "Washington
+  State Department of Transportation" (panel, `terms.html`). `data.wsdot.wa.gov/travelcenter/*.json` and the wsdot.com pages' own
+  service are undocumented: not used. Check without uploading: `python roads.py <folder>`, then compare with
+  wsdot.com/travel/real-time/mountainpasses/<pass>. Page layer `lyRoads`, under SNOTEL.
 - Ideas Chris has parked for this site: `BlackwaterLabs/NEXT_PROJECTS.md`, "Radar-site ideas parked for later".
 
 ## Gotchas
@@ -277,3 +290,4 @@ npx wrangler deploy      # Worker "radar": ./web plus site_worker.js; Node must 
 - 2026-10-13: Surface currents flow layer (Coastal group): NOAA SSCOFS + WCOFS surface fields as animated particles; spec
   `docs/superpowers/specs/2026-10-13-currents-flow-layer-design.md`.
 - 2026-10-15: Swell forecast (Coastal group): GFS-Wave offshore swell partitions to 7 days, NWPS nearshore swell, buoy forecast charts, 29 surf beaches; spec `docs/superpowers/specs/2026-10-15-swell-forecast-design.md`.
+- 2026-12-24: Road conditions layer under SNOTEL (`roads.py`, WSDOT passes, road reports, closures, incidents).

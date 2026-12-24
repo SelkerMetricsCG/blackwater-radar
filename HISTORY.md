@@ -59,3 +59,22 @@ the state of open work is in `HANDOFF.md`.
   resting on one showed no card at 200 ms and the card at 500 ms; a click opened at once. 125 map tests pass.
 - Who decided: Chris asked for a small delay; Claude chose 350 ms.
 - Files: `map.html`, `HISTORY.md`.
+
+## 2026-12-24: road conditions layer from Washington State DOT
+- What: a "Road conditions (WSDOT)" layer directly under SNOTEL, Pacific Northwest only: 16 mountain pass reports, road
+  reports, closures (dashed lines), incidents, and roadwork behind a checkbox. Cards show WSDOT's own text, each direction's
+  restrictions, weather, the time where WSDOT gives one, and a link to WSDOT. New module `roads.py` in the 15-minute job.
+- Why: Chris asked for a WaDOT layer that overlays road conditions, under SNOTEL.
+- Source: WSDOT's keyless ArcGIS services. They leave out the pass temperature and report time. The Traveler Information API
+  documents both but needs a free access code tied to an email; `roads.py` uses it when the secret `WSDOT_ACCESS_CODE` exists.
+  No code was requested.
+- Checked: pulled live 08:57 PST and compared with WSDOT's pass pages: road, weather, elevation and both directions'
+  restrictions agree for Snoqualmie, Mt. Baker, Stevens, White, Satus and Tiger Mountain. Alert times are true UTC (a collision
+  "beginning at 5:57 am" was last changed 14:40 UTC, 6:40 PST). Tests on recorded answers. Not checked: the page in a browser
+  (no `web/` in the worktree), the Traveler API path against the live API, alerts against WSDOT's map.
+- Who decided: Chris asked for the layer and its place. Claude, not yet approved by Chris: keyless source first; the colour word
+  rules (any mention of snow, ice, slush or frost counts as snow/ice; chains only for heavy vehicles counts as traction tires;
+  "advised" does not count); rest-area notices left out; roadwork off by default; a line's marker sits on one of WSDOT's own
+  points; the one-hour stale warning; the 15-minute slot.
+- Files: `roads.py`, `capture.py`, `region.py`, `build_web.py`, `.github/workflows/capture.yml`, `map.html`, `terms.html`,
+  `tests/test_roads.py`, `tests/test_map_roads.py`, `tests/fixtures/wsdot_2026-12-24.json`, `CLAUDE.md`, `HISTORY.md`.

@@ -208,6 +208,14 @@
       <div class="sub" id="snInfo" style="display:block"></div>
     </div>
 
+    <label class="opt" id="rdOpt"><input type="checkbox" id="lyRoads"> Road conditions (WSDOT)
+      <button type="button" class="help" aria-label="About the road conditions layer" aria-expanded="false">?</button>
+      <span class="helptip" role="tooltip">Washington State DOT's mountain pass reports, road reports, closures and incidents. Marker colour is read from the words of each report, worst first: closed, chains, traction tires, then snow or ice, wet, bare. Click a marker or a line for WSDOT's own text. A road report's marker stands for the whole stretch its text names.</span></label>
+    <div class="subwrap" data-for="lyRoads">
+      <div class="sub"><label class="opt" style="padding:0"><input type="checkbox" id="roadWork"> also show roadwork</label></div>
+      <div class="sub" id="rdInfo" style="display:block"></div>
+    </div>
+
     <label class="opt"><input type="checkbox" id="lyCams"> Webcams</label>
     <div class="subwrap" data-for="lyCams">
       <div class="sub" id="camInfo" style="display:block"></div>
@@ -1023,6 +1031,77 @@
   document.querySelectorAll('input[name=snEl]').forEach(r => r.addEventListener('change', () => { snEl = r.value; renderSnotel(); }));
   setInterval(() => { if (map.hasLayer(snGroup)) loadSnotel(); }, 15 * 60 * 1000);
   if (REG.snotel === false) { $('snOpt').hidden = true; document.querySelector('.subwrap[data-for=lySnotel]').hidden = true; }
+
+  // ---------- road conditions (WSDOT, roads.py): pass reports, road reports, closures, incidents ----------
+  // BEGIN roadHelpers (tests/test_map_roads.py runs this block under node)
+  const ROAD_STATUS = [['closed', 'Closed', '#1f2430'], ['chains', 'Chains required', '#a8322d'], ['traction', 'Traction tires required', '#d98a3d'],
+    ['snow', 'Snow, ice, slush or frost', '#4f86bd'], ['wet', 'Wet', '#3f8f8a'], ['bare', 'Bare', '#7a9a55'], ['', 'See the report', '#8891a0']];
+  const ROAD_KIND = { closed: ['Closure', '#1f2430'], incident: ['Incident', '#c9a227'], work: ['Roadwork', '#a58a6a'], report: ['Road report', '#8891a0'] };
+  const ROAD_STALE_S = 3600;        // the job runs every 15 min; older than this the panel says so
+  const roadEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  function roadStatus(k) { return ROAD_STATUS.find(s => s[0] === (k || '')) || ROAD_STATUS[ROAD_STATUS.length - 1]; }
+  function roadTime(t) { return new Date(t * 1000).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }); }
+  function roadColor(a) { return a.kind === 'report' ? roadStatus(a.status)[2] : (ROAD_KIND[a.kind] || ROAD_KIND.incident)[1]; }
+  function roadRow(k, v) { return '<div><span style="color:#666">' + roadEsc(k) + ':</span> ' + (v == null || v === '' ? '<span style="color:#888">not reported</span>' : roadEsc(v)) + '</div>'; }
+  function roadBadge(text, col) { return '<div style="margin:4px 0"><span style="background:' + col + ';color:#fff;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:600">' + roadEsc(text) + '</span></div>'; }
+  function roadFoot(when, url, text) { return '<div style="color:#666;font-size:12px;margin-top:6px">' + when + ' · <a href="' + roadEsc(url) + '" target="_blank" rel="noopener">' + text + '</a></div></div>'; }
+  function passCard(p, src) {       // src: 'api' has temperature and report time; the keyless feed ('arcgis') has neither
+    const st = roadStatus(p.status), keyless = src !== 'api';
+    let h = '<div style="font:13px system-ui;min-width:230px"><b>' + roadEsc(p.name) + '</b>' + (p.elev != null ? ' <span style="color:#666">' + p.elev.toLocaleString('en-US') + ' ft</span>' : '') + roadBadge(st[1], st[2]);
+    h += roadRow('Road', p.road);
+    if ((p.rules || []).length) p.rules.forEach(r => { h += roadRow(r[0] || 'Restrictions', r[1]); });
+    else h += roadRow('Restrictions', null);
+    h += roadRow('Weather', p.weather) + roadRow('Temperature', p.temp == null ? null : p.temp + '°F');
+    return h + roadFoot(p.t ? 'WSDOT report ' + roadTime(p.t) : 'Report time: not reported' + (keyless ? '. It can be hours or days old: WSDOT\'s open feed leaves out time and temperature, its pass page has them' : ''), p.link, 'WSDOT pass page');
+  }
+  function alertCard(a) {
+    const st = roadStatus(a.status);
+    return '<div style="font:13px system-ui;min-width:230px"><b>' + roadEsc(a.road || 'Road not reported') + '</b>' + (a.dir ? ' <span style="color:#666">' + roadEsc(a.dir) + '</span>' : '') +
+      roadBadge(a.kind === 'report' ? st[1] : a.kind === 'closed' ? 'Closed' : a.cat || ROAD_KIND.incident[0], roadColor(a)) +
+      '<div style="white-space:pre-line;max-height:220px;overflow:auto">' + (a.text ? roadEsc(a.text) : '<span style="color:#888">not reported</span>') + '</div>' +
+      roadFoot(a.t ? 'WSDOT, last changed ' + roadTime(a.t) : 'Time: not reported', 'https://wsdot.com/travel/real-time/map', 'WSDOT travel map');
+  }
+  function roadMark(shape, col, px) {     // pass = diamond, report = dot, closed = X, incident = triangle, work = small square
+    const s = ' fill="' + col + '" stroke="#fff" stroke-width="1.5"';
+    const inner = { pass: '<path d="M10 1.5 L18.5 10 L10 18.5 L1.5 10 Z"' + s + '/>', report: '<circle cx="10" cy="10" r="6"' + s + '/>',
+      closed: '<circle cx="10" cy="10" r="8"' + s + '/><path d="M6.7 6.7 L13.3 13.3 M13.3 6.7 L6.7 13.3" stroke="#fff" stroke-width="2.2"/>',
+      incident: '<path d="M10 2 L18.5 17 L1.5 17 Z"' + s + '/>', work: '<rect x="5" y="5" width="10" height="10"' + s + '/>' }[shape];
+    return '<svg width="' + (px || 20) + '" height="' + (px || 20) + '" viewBox="0 0 20 20" style="display:block">' + inner + '</svg>';
+  }
+  // END roadHelpers
+  const rdLayer = L.layerGroup();
+  let rdData = null;
+  function renderRoads() {
+    rdLayer.clearLayers();
+    const info = $('rdInfo'), credit = '<div class="note">Source: <a href="https://wsdot.com/travel/real-time/map" target="_blank" rel="noopener">Washington State Department of Transportation</a>. Check WSDOT before you drive.</div>';
+    if (!rdData || rdData.note) { info.innerHTML = '<div class="muted">' + (rdData ? rdData.note : 'loading…') + '</div>' + credit; return; }
+    const add = (m, html, tip) => { m.bindPopup(html, { maxWidth: 320 }); m.bindTooltip(roadEsc(tip), { direction: 'top', offset: [0, -8], className: 'stlabel' }); hoverPopup(m); rdLayer.addLayer(m); };
+    const mark = (at, shape, col, z) => L.marker(at, { zIndexOffset: z, icon: L.divIcon({ className: '', iconSize: [20, 20], iconAnchor: [10, 10], popupAnchor: [0, -10], html: roadMark(shape, col) }) });
+    const n = { closed: 0, report: 0, incident: 0, work: 0 }, showWork = $('roadWork').checked;
+    for (const a of rdData.alerts || []) {
+      n[a.kind]++;
+      if (a.kind === 'work' && !showWork) continue;
+      const shut = a.kind === 'closed', col = roadColor(a), html = alertCard(a);
+      const tip = (a.road ? a.road + ': ' : '') + (a.kind === 'report' ? roadStatus(a.status)[1] : shut ? 'Closed' : a.cat || 'Incident');
+      if (a.paths) add(L.polyline(a.paths, { color: col, weight: shut ? 6 : 5, opacity: .85, dashArray: shut ? '8 7' : null }), html, tip);
+      // a line gets a marker too, on one of WSDOT's own points along it, so a short stretch shows when zoomed out
+      const longest = a.paths && a.paths.reduce((x, y) => y.length > x.length ? y : x);
+      add(mark(a.at || longest[Math.floor(longest.length / 2)], a.kind, col, shut ? 300 : a.kind === 'incident' ? 200 : 0), html, tip);
+    }
+    for (const p of rdData.passes || []) add(mark([p.lat, p.lon], 'pass', roadStatus(p.status)[2], 500), passCard(p, rdData.pass_src), p.name + ': ' + roadStatus(p.status)[1]);
+    const old = Date.now() / 1000 - rdData.updated_t > ROAD_STALE_S;
+    const key = (shape, col, text) => '<span style="display:inline-flex;align-items:center;gap:4px">' + roadMark(shape, col, 14) + text + '</span>';
+    info.innerHTML = '<div class="muted">' + (rdData.passes || []).length + ' passes · ' + n.report + ' road reports · ' + n.closed + ' closures · ' + n.incident + ' incidents · ' + n.work + ' roadwork</div>' +
+      (rdData.pass_src === 'api' ? '' : '<div class="muted">pass reports carry no time in this feed and can be days old</div>') +
+      '<div class="muted"' + (old ? ' style="color:#e0b04b"' : '') + '>pulled from WSDOT ' + roadTime(rdData.updated_t) + (old ? ': over an hour old, use WSDOT\'s site' : '') + '</div>' +
+      '<div class="slopeleg" style="margin-top:6px">' + ROAD_STATUS.map(s => '<span><i style="background:' + s[2] + '"></i>' + s[1] + '</span>').join('') + '</div>' +
+      '<div class="slopeleg" style="margin-top:6px">' + key('pass', '#8891a0', 'pass') + key('report', '#8891a0', 'road report') + key('closed', ROAD_KIND.closed[1], 'closure') + key('incident', ROAD_KIND.incident[1], 'incident') + key('work', ROAD_KIND.work[1], 'roadwork') + '</div>' + credit;
+  }
+  function loadRoads() { loadScript('data/roads.js', () => { rdData = window.ROADS || rdData; renderRoads(); }, () => { rdData = rdData || { note: 'road conditions not available yet' }; renderRoads(); }); }
+  $('lyRoads').onchange = e => { if (e.target.checked) { rdLayer.addTo(map); renderRoads(); loadRoads(); } else map.removeLayer(rdLayer); };
+  $('roadWork').onchange = () => { if (map.hasLayer(rdLayer)) renderRoads(); };
+  setInterval(() => { if (map.hasLayer(rdLayer)) loadRoads(); }, 15 * 60 * 1000);
+  if (!REG.roads) { $('rdOpt').hidden = true; document.querySelector('.subwrap[data-for=lyRoads]').hidden = true; }
 
   // ---------- rivers ----------
   const rvLayer = L.layerGroup();
@@ -3462,7 +3541,7 @@ void main() {
   }
   // END migrateDefault
   const DEF_KEY = 'radar.default';
-  const DEF_CHECKS = ['lyRadar', 'lySat', 'lyStations', 'lyCams', 'lyFz', 'fzBands', 'lyFcst', 'lyAvy', 'lyAccum', 'lySki', 'lySnodas', 'lySnotel', 'lyRivers', 'lyStf', 'lyAqSt', 'lyAqGrid', 'lyFires', 'fireQuiet', 'lyHot', 'lySmoke', 'lyAlerts', 'lySlope', 'lySun', 'lyBuoys', 'lyTides', 'lyMarine', 'lySst', 'lyCurrents', 'lySwell', 'lyBeaches'];
+  const DEF_CHECKS = ['lyRadar', 'lySat', 'lyStations', 'lyCams', 'lyFz', 'fzBands', 'lyFcst', 'lyAvy', 'lyAccum', 'lySki', 'lySnodas', 'lySnotel', 'lyRoads', 'roadWork', 'lyRivers', 'lyStf', 'lyAqSt', 'lyAqGrid', 'lyFires', 'fireQuiet', 'lyHot', 'lySmoke', 'lyAlerts', 'lySlope', 'lySun', 'lyBuoys', 'lyTides', 'lyMarine', 'lySst', 'lyCurrents', 'lySwell', 'lyBeaches'];
   const DEF_SELECTS = ['accumSrc', 'snodasSel', 'rvModeSel', 'fcSel', 'speed', 'span'];
   const DEF_RANGES = ['radarOpacity', 'satOpacity', 'slopeOpacity', 'smokeOpacity'];
   function readDefault() { try { return JSON.parse(localStorage.getItem(DEF_KEY) || 'null'); } catch (e) { return null; } }

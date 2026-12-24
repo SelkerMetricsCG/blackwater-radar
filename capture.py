@@ -232,6 +232,12 @@ def capture_all():
             ok.append("fires %d" % fires.build(log))
         except Exception as e:  # noqa: BLE001
             log("fires FAILED: %r" % e)
+        if region.cfg().get("wsdot"):         # Washington road conditions: passes, road reports, closures, incidents
+            try:
+                import roads
+                ok.append("roads %d" % roads.build(log))
+            except Exception as e:  # noqa: BLE001
+                log("roads FAILED: %r" % e)
     # river gauges and webcams: every half hour, or if missing
     rv_file = os.path.join(region.data_dir(), "rivers.js")
     half_due = FORCE_HALF if FORCE_HALF is not None else (dt.datetime.now().minute % 30 < 15 or not os.path.exists(rv_file))

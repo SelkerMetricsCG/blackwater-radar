@@ -1,0 +1,613 @@
+{
+ "note": "WSDOT ArcGIS answers recorded 2026-12-24 08:51 PST; alerts are a subset, lines cut to 4 points",
+ "passes": {
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1,
+     "PassName": "Blewett Pass US 97",
+     "Elevation": 4102,
+     "ElevationUnit": "Feet",
+     "Weather": "Snowing.",
+     "RoadCondition": "Compact snow and ice. ",
+     "DisplayDate": null,
+     "TravelDirection1": "Northbound",
+     "PublicMessage1": "Traction Tires Required, Chains required on Vehicles over 10,000 gross vehicle weight.  Oversize Vehicles Prohibited.",
+     "TravelDirection2": "Southbound",
+     "PublicMessage2": "Traction Tires Required, Chains required on Vehicles over 10,000 gross vehicle weight.  Oversize Vehicles Prohibited."
+    },
+    "geometry": {
+     "x": -120.58106821599995,
+     "y": 47.33529820500007
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 2,
+     "PassName": "Cayuse Pass SR 123",
+     "Elevation": 4675,
+     "ElevationUnit": "Feet",
+     "Weather": "",
+     "RoadCondition": "SR 123 Cayuse Pass is closed for the season. For outdoor recreational information visit the Mount Rainier National Park road status page: https://www.nps.gov/mora/planyourvisit/road-status.htm",
+     "DisplayDate": null,
+     "TravelDirection1": "Northbound",
+     "PublicMessage1": "Closed for the season",
+     "TravelDirection2": "Southbound",
+     "PublicMessage2": "Closed for the season"
+    },
+    "geometry": {
+     "x": -121.53610999999995,
+     "y": 46.865575000000035
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 3,
+     "PassName": "Chinook Pass SR 410",
+     "Elevation": 5430,
+     "ElevationUnit": "Feet",
+     "Weather": "",
+     "RoadCondition": "SR 410 Chinook Pass is closed for the season due to adverse conditions and avalanche risk. Eastbound closure is at milepost 57, Crystal Mountain Boulevard, 12 miles west of the summit. Westbound closure is at milepost 74.5, Morse Creek, 5 miles east of the summit.",
+     "DisplayDate": null,
+     "TravelDirection1": "Eastbound",
+     "PublicMessage1": "Closed for the season",
+     "TravelDirection2": "Westbound",
+     "PublicMessage2": "Closed for the season"
+    },
+    "geometry": {
+     "x": -121.51548299999996,
+     "y": 46.87170000000003
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 5,
+     "PassName": "Crystal to Greenwater SR 410",
+     "Elevation": 2600,
+     "ElevationUnit": "Feet",
+     "Weather": "Raining",
+     "RoadCondition": "Bare wet with slush in places.",
+     "DisplayDate": null,
+     "TravelDirection1": "Eastbound",
+     "PublicMessage1": "Traction Tires Advised, Oversize Vehicles Prohibited.",
+     "TravelDirection2": "Westbound",
+     "PublicMessage2": "Traction Tires Advised, Oversize Vehicles Prohibited."
+    },
+    "geometry": {
+     "x": -121.57791287399999,
+     "y": 47.07300841700004
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 6,
+     "PassName": "Mt. Baker Hwy SR 542",
+     "Elevation": 4250,
+     "ElevationUnit": "Feet",
+     "Weather": "Snowing heavily.",
+     "RoadCondition": "Roads are bare and wet with compact snow and ice in places.",
+     "DisplayDate": null,
+     "TravelDirection1": "Eastbound",
+     "PublicMessage1": "Chains required on all vehicles except all wheel drive, Oversize Vehicles Prohibited.",
+     "TravelDirection2": "Westbound",
+     "PublicMessage2": "Chains required on all vehicles except all wheel drive, Oversize Vehicles Prohibited."
+    },
+    "geometry": {
+     "x": -121.66853847499999,
+     "y": 48.86460991800004
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 7,
+     "PassName": "North Cascade Hwy SR 20",
+     "Elevation": 5477,
+     "ElevationUnit": "Feet",
+     "Weather": "",
+     "RoadCondition": "SR 20 North Cascades Highway is closed for the winter from the Ross Dam trailhead at milepost 134, across Washington and Rainy passes, to the Silver Star Gate at Milepost 171, 21 miles west of Winthrop. ",
+     "DisplayDate": null,
+     "TravelDirection1": "Eastbound",
+     "PublicMessage1": null,
+     "TravelDirection2": "Westbound",
+     "PublicMessage2": null
+    },
+    "geometry": {
+     "x": -120.71191190599995,
+     "y": 48.503490448000036
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 13,
+     "PassName": "Manastash Ridge I-82",
+     "Elevation": 2672,
+     "ElevationUnit": "Feet",
+     "Weather": "Overcast skies",
+     "RoadCondition": "Bare and wet, frost in places",
+     "DisplayDate": null,
+     "TravelDirection1": "Eastbound",
+     "PublicMessage1": "No restrictions",
+     "TravelDirection2": "Westbound",
+     "PublicMessage2": "No restrictions"
+    },
+    "geometry": {
+     "x": -120.42487748399998,
+     "y": 46.881665326000075
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 8,
+     "PassName": "Satus Pass US 97",
+     "Elevation": 3107,
+     "ElevationUnit": "Feet",
+     "Weather": "Overcast with snow flurries",
+     "RoadCondition": "Bare & wet",
+     "DisplayDate": null,
+     "TravelDirection1": "Northbound",
+     "PublicMessage1": "Traction Tires Advised, Oversize Vehicles Prohibited.",
+     "TravelDirection2": "Southbound",
+     "PublicMessage2": "Traction Tires Advised, Oversize Vehicles Prohibited."
+    },
+    "geometry": {
+     "x": -120.65361099999996,
+     "y": 45.98472200000003
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 9,
+     "PassName": "Sherman Pass SR 20",
+     "Elevation": 5575,
+     "ElevationUnit": "Feet",
+     "Weather": "Overcast, snowing.",
+     "RoadCondition": "Compact snow and ice. ",
+     "DisplayDate": null,
+     "TravelDirection1": "Eastbound",
+     "PublicMessage1": "No restrictions",
+     "TravelDirection2": "Westbound",
+     "PublicMessage2": "No restrictions"
+    },
+    "geometry": {
+     "x": -118.47999999999996,
+     "y": 48.60666700000007
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 10,
+     "PassName": "Stevens Pass US 2",
+     "Elevation": 4061,
+     "ElevationUnit": "Feet",
+     "Weather": "Snowing.",
+     "RoadCondition": "Compact snow and ice. ",
+     "DisplayDate": null,
+     "TravelDirection1": "Eastbound",
+     "PublicMessage1": "Chains required on all vehicles except all wheel drive, Oversize Vehicles Prohibited.",
+     "TravelDirection2": "Westbound",
+     "PublicMessage2": "Chains required on all vehicles except all wheel drive, Oversize Vehicles Prohibited."
+    },
+    "geometry": {
+     "x": -121.09333299999997,
+     "y": 47.74500000000006
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 11,
+     "PassName": "Snoqualmie Pass I-90",
+     "Elevation": 3022,
+     "ElevationUnit": "Feet",
+     "Weather": "Snowing",
+     "RoadCondition": "Compact snow and ice",
+     "DisplayDate": null,
+     "TravelDirection1": "Eastbound",
+     "PublicMessage1": "Chains required on all vehicles except all wheel drive, Oversize Vehicles Prohibited.",
+     "TravelDirection2": "Westbound",
+     "PublicMessage2": "Chains required on all vehicles except all wheel drive, Oversize Vehicles Prohibited."
+    },
+    "geometry": {
+     "x": -121.40583299999997,
+     "y": 47.410000000000025
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 12,
+     "PassName": "White Pass  US 12",
+     "Elevation": 4500,
+     "ElevationUnit": "Feet",
+     "Weather": "Snowing",
+     "RoadCondition": "Compact snow and ice",
+     "DisplayDate": null,
+     "TravelDirection1": "Eastbound",
+     "PublicMessage1": "Traction Tires Required, Chains required on Vehicles over 10,000 gross vehicle weight.  Oversize Vehicles Prohibited.",
+     "TravelDirection2": "Westbound",
+     "PublicMessage2": "Traction Tires Required, Chains required on Vehicles over 10,000 gross vehicle weight.  Oversize Vehicles Prohibited."
+    },
+    "geometry": {
+     "x": -121.38999999999999,
+     "y": 46.638333000000046
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 14,
+     "PassName": "Loup Loup Pass SR 20",
+     "Elevation": 4020,
+     "ElevationUnit": "Feet",
+     "Weather": "Overcast.",
+     "RoadCondition": "Compact snow and ice.",
+     "DisplayDate": null,
+     "TravelDirection1": "Eastbound",
+     "PublicMessage1": null,
+     "TravelDirection2": "Westbound",
+     "PublicMessage2": null
+    },
+    "geometry": {
+     "x": -119.88974572299998,
+     "y": 48.387763059000065
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 15,
+     "PassName": "Disautel Pass SR 155",
+     "Elevation": 3252,
+     "ElevationUnit": "Feet",
+     "Weather": "Snowing hard.",
+     "RoadCondition": "Snow.",
+     "DisplayDate": null,
+     "TravelDirection1": "Northbound",
+     "PublicMessage1": null,
+     "TravelDirection2": "Southbound",
+     "PublicMessage2": null
+    },
+    "geometry": {
+     "x": -119.14340643899999,
+     "y": 48.28175794600003
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 16,
+     "PassName": "Wauconda Pass SR 20",
+     "Elevation": 4310,
+     "ElevationUnit": "Feet",
+     "Weather": "Snowing.",
+     "RoadCondition": "Snow. ",
+     "DisplayDate": null,
+     "TravelDirection1": "Eastbound",
+     "PublicMessage1": null,
+     "TravelDirection2": "Westbound",
+     "PublicMessage2": null
+    },
+    "geometry": {
+     "x": -118.95952011699995,
+     "y": 48.726184869000065
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 17,
+     "PassName": "Tiger Mountain SR18",
+     "Elevation": 1377,
+     "ElevationUnit": "Feet",
+     "Weather": "Bare and wet.",
+     "RoadCondition": "",
+     "DisplayDate": null,
+     "TravelDirection1": "Eastbound",
+     "PublicMessage1": "No restrictions",
+     "TravelDirection2": "Westbound",
+     "PublicMessage2": "No restrictions"
+    },
+    "geometry": {
+     "x": -121.92699526899997,
+     "y": 47.46574329200007
+    }
+   }
+  ]
+ },
+ "alerts": [
+  {
+   "features": [
+    {
+     "attributes": {
+      "OBJECTID": 731693,
+      "TravelCenterPriorityId": 2,
+      "EventCategoryDescription": "Trees down",
+      "EventCategoryTypeDescription": "Incident",
+      "EventPriorityID": 1,
+      "Road": "SR 202",
+      "RoadDirection": "Both Directions",
+      "HeadlineMessage": "Update 4:30 PM : On SR 202 eastbound & westbound at Tokul Rd SE (MP 26) there are fallen tree(s) in power lines blocking all lanes.  Tow Assistance and the State Patrol have arrived on the scene.",
+      "LastModifiedDate": 1797949340907,
+      "RoadClosedFlag": 0
+     },
+     "geometry": {
+      "x": -121.83273717699996,
+      "y": 47.53958627600008
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 692593,
+      "TravelCenterPriorityId": 2,
+      "EventCategoryDescription": "Maintenance",
+      "EventCategoryTypeDescription": "Maintenance",
+      "EventPriorityID": 2,
+      "Road": "US 101",
+      "RoadDirection": "Both Directions",
+      "HeadlineMessage": "Reduced speeds and one-way alternating traffic controlled by a signal is in place until further notice on US 101 near Cedar Creek at milepost 165.",
+      "LastModifiedDate": 1775223780930,
+      "RoadClosedFlag": 0
+     },
+     "geometry": {
+      "x": -124.41077280499997,
+      "y": 47.710427666000044
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 727460,
+      "TravelCenterPriorityId": 3,
+      "EventCategoryDescription": "Road Report",
+      "EventCategoryTypeDescription": "Weather",
+      "EventPriorityID": 3,
+      "Road": "I-90",
+      "RoadDirection": "Both Directions",
+      "HeadlineMessage": "I-90 FROM SR 904 TO US 195: The road is snow covered.",
+      "LastModifiedDate": 1798119311880,
+      "RoadClosedFlag": 0
+     },
+     "geometry": {
+      "x": -117.63525915199995,
+      "y": 47.54187901700004
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 727457,
+      "TravelCenterPriorityId": 4,
+      "EventCategoryDescription": "Road Report",
+      "EventCategoryTypeDescription": "Weather",
+      "EventPriorityID": 4,
+      "Road": "SR 26",
+      "RoadDirection": "Both Directions",
+      "HeadlineMessage": "SR26 FROM US395 TO WASHTUCNA:  road is bare and dry.",
+      "LastModifiedDate": 1798093491853,
+      "RoadClosedFlag": 0
+     },
+     "geometry": {
+      "x": -118.51763603799998,
+      "y": 46.795243080000034
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 698412,
+      "TravelCenterPriorityId": 1,
+      "EventCategoryDescription": "Closure",
+      "EventCategoryTypeDescription": "Incident",
+      "EventPriorityID": 1,
+      "Road": "SR 504",
+      "RoadDirection": "Both Directions",
+      "HeadlineMessage": "Beginning Monday, April 27th, 2026, until further notice: Both directions of SR 504 at milepost 45.0 remain CLOSED at the winter gate for construction to rebuild the bridge and roadway. Construction is expected to be complete in spring 2027. <br/><br/>On Sunday, May 14, 2023, a debris slide washed out the Spirit Lake Outlet Bridge and a portion of the highway. The road has been closed since. For the safety of all travelers, there is no access beyond the gate.",
+      "LastModifiedDate": 1785274338023,
+      "RoadClosedFlag": 1
+     },
+     "geometry": {
+      "x": -122.27260659899997,
+      "y": 46.28949148400005
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 731958,
+      "TravelCenterPriorityId": 3,
+      "EventCategoryDescription": "Collision",
+      "EventCategoryTypeDescription": "Incident",
+      "EventPriorityID": 3,
+      "Road": "I-90",
+      "RoadDirection": "Westbound",
+      "HeadlineMessage": "Collision on I-90 westbound at milepost 237 west of Sprague beginning at 5:57 am on December 24, 2026 until further notice. Right lane blocked. Expect delays.",
+      "LastModifiedDate": 1798123217863,
+      "RoadClosedFlag": 0
+     },
+     "geometry": {
+      "x": -118.11518979599998,
+      "y": 47.245246483000074
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 728482,
+      "TravelCenterPriorityId": 4,
+      "EventCategoryDescription": "Rest Area",
+      "EventCategoryTypeDescription": "Maintenance",
+      "EventPriorityID": 4,
+      "Road": "SR 26",
+      "RoadDirection": "Both Directions",
+      "HeadlineMessage": "The RV dump station is closed from December 2nd, 2026 for winter season.",
+      "LastModifiedDate": 1797015135730,
+      "RoadClosedFlag": 0
+     },
+     "geometry": {
+      "x": -118.74049791999994,
+      "y": 46.79151298600004
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 727467,
+      "TravelCenterPriorityId": 3,
+      "EventCategoryDescription": "Pass Report",
+      "EventCategoryTypeDescription": "Incident",
+      "EventPriorityID": 3,
+      "Road": "SR 20",
+      "RoadDirection": "Both Directions",
+      "HeadlineMessage": "SR 20 SHERMAN PASS: The road is compact snow and ice. There are no restrictions at this time.",
+      "LastModifiedDate": 1798120029483,
+      "RoadClosedFlag": 0
+     },
+     "geometry": {
+      "x": -118.46873369699995,
+      "y": 48.60488496200003
+     }
+    }
+   ]
+  },
+  {
+   "features": [
+    {
+     "attributes": {
+      "OBJECTID": 725203,
+      "TravelCenterPriorityId": 3,
+      "EventCategoryDescription": "Maintenance",
+      "EventCategoryTypeDescription": "Maintenance",
+      "EventPriorityID": 3,
+      "Road": "SR 161",
+      "RoadDirection": "Both Directions",
+      "HeadlineMessage": "Until further notice, SR 161 is reduced to one lane in each direction between 36th Street East and Dechaux Road East on North Hill due to slide activity. Travelers can expect shifted lanes and congestion approaching North Hill. See the <a href=\"https://wsdot.wa.gov/construction-planning/search-projects/sr-161-edgewood-slide-emergency-repair\">project webpage</a>.",
+      "LastModifiedDate": 1795128001640,
+      "RoadClosedFlag": 0
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         -122.29498866799997,
+         47.215554077000036
+        ],
+        [
+         -122.29677833299996,
+         47.21633209300006
+        ],
+        [
+         -122.29823585099996,
+         47.217336584000066
+        ],
+        [
+         -122.29763006399997,
+         47.218700299000034
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 731950,
+      "TravelCenterPriorityId": 2,
+      "EventCategoryDescription": "Slide",
+      "EventCategoryTypeDescription": "Incident",
+      "EventPriorityID": 1,
+      "Road": "US 101",
+      "RoadDirection": "Both Directions",
+      "HeadlineMessage": "Slide on US 101 both directions from milepost 229.51 near Lake Crescent to milepost 231 beginning at 3:43 am on December 24, 2026 until further notice. ",
+      "LastModifiedDate": 1798113317917,
+      "RoadClosedFlag": 0
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         -123.77361610099996,
+         48.07258558400008
+        ],
+        [
+         -123.77270444599998,
+         48.07382198400006
+        ],
+        [
+         -123.77125147299995,
+         48.07488413400006
+        ],
+        [
+         -123.76968108799997,
+         48.075865297000064
+        ]
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "features": [
+    {
+     "attributes": {
+      "OBJECTID": 701768,
+      "TravelCenterPriorityId": 1,
+      "EventCategoryDescription": "Weather advisory",
+      "EventCategoryTypeDescription": "Weather",
+      "EventPriorityID": 1,
+      "Road": "SR 542",
+      "RoadDirection": "Both Directions",
+      "HeadlineMessage": "Effective Oct. 25, 2026, State Route 542/Road to Artist Point has closed for the season. The final 2.7-mile section of the road, known as the Road to Artist Point, will reopen in the late spring/early summer of 2027 after the crews clear the snow and finish any needed maintenance. This message will only be updated when the status of the Road to Artist Point changes.",
+      "LastModifiedDate": 1796154140957,
+      "RoadClosedFlag": 1
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         -121.69250473799997,
+         48.84812676800004
+        ],
+        [
+         -121.69139819399999,
+         48.847195690000035
+        ],
+        [
+         -121.69021672199995,
+         48.846098029000075
+        ],
+        [
+         -121.68855999099998,
+         48.84519208100005
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 728151,
+      "TravelCenterPriorityId": 1,
+      "EventCategoryDescription": "Pass Closure",
+      "EventCategoryTypeDescription": "Weather",
+      "EventPriorityID": 2,
+      "Road": "SR 20",
+      "RoadDirection": "Both Directions",
+      "HeadlineMessage": "SR 20 North Cascades Highway is closed for the winter from the Ross Dam trailhead at milepost 134, across Washington and Rainy passes, to the Silver Star Gate at Milepost 171, 21 miles west of Winthrop. ",
+      "LastModifiedDate": 1796661093897,
+      "RoadClosedFlag": 1
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         -121.06356709699998,
+         48.72621734900008
+        ],
+        [
+         -121.06258399299998,
+         48.727492519000066
+        ],
+        [
+         -121.06066206699995,
+         48.72812567200003
+        ],
+        [
+         -121.05853413199998,
+         48.72844861500005
+        ]
+       ]
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
