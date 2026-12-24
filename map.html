@@ -77,6 +77,11 @@
   .legend div span { position:absolute; top:12px; left:0; font-size:10px; color:var(--muted); }
   .note { font-size:11px; color:var(--muted); margin-top:6px; line-height:1.35; }
   #toggle { position:absolute; top:12px; left:12px; z-index:1001; display:none; }
+  .pin { position:relative; }
+  .pin i { display:block; width:10px; height:10px; border-radius:50%; background:#111; border:2px solid #fff; box-shadow:0 0 0 1.5px #111, 0 1px 4px rgba(0,0,0,.6); }
+  .pin span { position:absolute; left:18px; top:-2px; white-space:nowrap; font:600 12px system-ui; color:#111; background:rgba(255,255,255,.92); border:1px solid #111; border-radius:3px; padding:0 4px; }
+  .pinpop input { width:150px; font:13px system-ui; padding:3px 5px; }
+  .pinpop button { font:13px system-ui; margin-left:4px; }
   .stlabel { background:rgba(255,255,255,.92); border:1px solid #999; color:#111; font-weight:600; font-size:11px; padding:1px 4px; border-radius:3px; box-shadow:none; }
   .stlabel::before { display:none; }
   .stlab { position:absolute; left:0; bottom:16px; transform:translateX(-50%); white-space:nowrap; opacity:.95; pointer-events:none; user-select:none; }
@@ -3297,6 +3302,35 @@ void main() {
     const labels = '<text x="2" y="10" font-size="9" fill="#f46d43">' + hi + '°</text><text x="2" y="' + (h - 18) + '" font-size="9" fill="#f46d43">' + lo + '°</text>';
     return '<svg width="' + w + '" height="' + h + '" style="display:block;margin:4px 0">' + ticks + bars + line + labels + '</svg><div style="font-size:11px;color:#666">next 48 h: temperature (orange), chance of precip (blue bars)</div>';
   }
+  // ---------- pins: a mark dropped by right-click (long-press on a phone) or "Pin this spot" in the point popup.
+  // Drawn above the radar and every marker, so a place stays findable with the loop at full opacity. Kept in this
+  // browser only (localStorage['radar.pins'], all regions in one list); not part of saved defaults or shared links.
+  const PIN_KEY = 'radar.pins';
+  map.createPane('pins'); map.getPane('pins').style.zIndex = 640;
+  let pins = [];
+  try { pins = (JSON.parse(localStorage.getItem(PIN_KEY)) || []).filter(p => isFinite(p.lat) && isFinite(p.lng)); } catch (e) {}
+  const savePins = () => { try { localStorage.setItem(PIN_KEY, JSON.stringify(pins.map(p => ({ lat: p.lat, lng: p.lng, label: p.label || '' })))); } catch (e) {} };
+  const pinIcon = p => L.divIcon({ className: 'pin', iconSize: [14, 14], iconAnchor: [7, 7], html: '<i></i>' + (p.label ? '<span>' + esc(p.label) + '</span>' : '') });
+  function drawPin(p) {
+    p.m = L.marker([p.lat, p.lng], { icon: pinIcon(p), pane: 'pins', keyboard: false, title: p.label || 'Pin: click to name or remove' }).addTo(map);
+    p.m.bindPopup(() => {
+      const d = document.createElement('div'); d.className = 'pinpop';
+      d.innerHTML = '<div style="color:#666;font-size:12px;margin-bottom:4px">' + p.lat.toFixed(4) + ', ' + p.lng.toFixed(4) + '</div><input type="text" maxlength="30" placeholder="name (optional)"><button type="button">Remove pin</button>';
+      const inp = d.querySelector('input'); inp.value = p.label || '';
+      inp.oninput = () => { p.label = inp.value.trim(); p.m.setIcon(pinIcon(p)); savePins(); };
+      inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') p.m.closePopup(); };
+      d.querySelector('button').onclick = () => { map.removeLayer(p.m); pins = pins.filter(x => x !== p); savePins(); };
+      return d;
+    }, { offset: [0, -4] });
+  }
+  function addPin(ll) { const p = { lat: +ll.lat.toFixed(5), lng: +ll.lng.toFixed(5), label: '' }; pins.push(p); drawPin(p); savePins(); return p; }
+  pins.forEach(drawPin);
+  map.on('contextmenu', e => { if (e.originalEvent) e.originalEvent.preventDefault(); addPin(e.latlng); });
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a.pinlink'); if (!a) return;
+    e.preventDefault(); const [lat, lng] = a.dataset.ll.split(',').map(Number); map.closePopup(); addPin({ lat, lng });
+  });
+
   map.on('click', async e => {
     if (!bounds().contains(e.latlng)) return;
     const ll = e.latlng, w = stWin;
@@ -3311,6 +3345,7 @@ void main() {
     const sun = sunTimes(ll.lat, ll.lng);
     let head = '<div style="font-weight:600">' + ll.lat.toFixed(4) + ', ' + ll.lng.toFixed(4) + (elev != null ? ' · ' + Math.round(elev).toLocaleString() + ' ft' : '') + '</div>';
     if (sun) head += '<div style="color:#666;font-size:12px">sunrise ' + sun.rise.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' · sunset ' + sun.set.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '</div>';
+    head += '<div style="font-size:12px"><a href="#" class="pinlink" data-ll="' + ll.lat.toFixed(5) + ',' + ll.lng.toFixed(5) + '">Pin this spot</a> <span style="color:#666">(or right-click the map)</span></div>';
     sec.push(head); render('<div style="color:#666">loading…</div>');
     let popDone = false;
     if (sunState.on && sunInBox(ll)) sunReadout(ll).then(t => { if (t) { sec[0] += t; render(popDone ? '' : '<div style="color:#666">loading…</div>'); } }).catch(() => {});

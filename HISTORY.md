@@ -73,3 +73,16 @@ the state of open work is in `HANDOFF.md`.
 - Checked: on the 144 real pnw scans of 23-24 Dec 2026 the sum matched a separate pixel-by-pixel loop at 3 pixels per
   window (peak 5,101 in 24 h, 2,765 in 12 h); `tests/test_radar_sum.py`; 130 map tests pass.
 - Files: `accumulate.py`, `capture.py` (`write_manifest`), `map.html`, `tests/test_radar_sum.py`, `HISTORY.md`.
+
+## 2026-12-24: drop a pin on the map
+- What: right-click the map (long-press on a phone), or "Pin this spot" in the click popup, drops a small dark dot
+  with a white ring. Click a pin to name it or remove it. Pins draw above the radar and every marker (pane `pins`),
+  and are kept in the browser (`localStorage['radar.pins']`, one list for all regions). They are not part of saved
+  defaults or shared links.
+- Why: Chris wanted to mark Stevens Pass and watch the radar loop at full opacity pass over it; with the loop opaque
+  the basemap can't be read.
+- Who decided: Chris asked and approved the design (right-click plus the popup link, pins left out of shared links).
+- Checked: locally in the in-app browser: right-click dropped a pin within 1 px of the pointer; naming it "Stevens"
+  showed the label and saved it; the popup link dropped a second; Remove deleted it; the pin was still there after a
+  reload; visible with the radar at opacity 1. 125 map tests pass. Long-press on a real phone is not checkable here.
+- Files: `map.html`, `HISTORY.md`.
