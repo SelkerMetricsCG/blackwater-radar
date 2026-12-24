@@ -27,8 +27,9 @@ Pushes and deploys: Chris runs them from Run-button blocks (format in `../CLAUDE
   "not yet approved" in the 2026-12-24 `HISTORY.md` entries; `snotel_wystats.js` is ~1.7 MB (~350 KB compressed) per
   region, loaded when the SNOTEL layer is on; his Gmail address is in the User-Agent of `capture.py`, `alerts.py` and
   `stations.py` (conflicts with the no-personal-data rule; the privacy hook refuses shell commands that name those files).
-- COMMITTED, NOT pushed or deployed: hover card closes on mouse move, a click pins it (`map.html` `hoverPopup`; details and
-  what was not checked in `HISTORY.md`). `web/index.html` is already rebuilt with it. Next: Chris's OK, push, deploy, check live.
+- LIVE 13:02 and checked on the live site (weather stations, mouse): hover card closes on mouse move, a click pins it
+  (`4f06c7a`, deploy fcda9639 by the western-radar session). Not checked: fire icons, road lines, SNOTEL, touch. Chris has
+  not yet ruled on the judgment calls in its `HISTORY.md` entry (4 px tolerance, no hover card while another card is open).
 - Agent worktrees still on disk: `.claude/worktrees/agent-a62c825cd45920185`, `agent-a847408390b66be66` (branches merged).
 
 ## 14. Shared links and "Share this map" (2026-12-01)

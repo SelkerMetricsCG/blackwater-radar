@@ -192,3 +192,11 @@ the state of open work is in `HANDOFF.md`.
   Actions/R2 run, a phone, sierra and utco in the browser, loop smoothness zoomed out.
 - Files: `west.py`, `region.py`, `cref.py`, `build_web.py`, `map.html`, `.github/workflows/capture.yml`, `CLAUDE.md`,
   `tests/test_west.py`, `tests/test_map_radar_wide.py`. Branch `worktree-agent-a6fe040c1e16f0f63`, commit `c7320e4`.
+
+## 2026-12-24: hover card change live
+- What: the hover card change (`4f06c7a`) went live at 13:02 in deploy fcda9639-bcd0-40f3-a9c4-e428002c0277, made by the
+  western-radar session from main `38ba626` together with the Avalanche Canada page; it reached GitHub at 10:11 inside the
+  Avalanche Canada session's push. Chris said "Push and deploy" at 13:01; this session held its own deploy so only one ran.
+- Checked: live page equals `web/index.html`; on radar.blackwaterlabs.org a weather station's card shows on rest, closes on
+  an 8 px move, and stays after a click when the mouse moves away; no console errors.
+- Files: `HANDOFF.md`, `HISTORY.md`.
