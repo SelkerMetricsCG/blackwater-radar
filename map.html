@@ -934,6 +934,84 @@
     }
     return 'https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=' + m[1];
   }
+  // Mini copy of NRCS's period-of-record SWE plot (snotel_wy.py): this water year's daily values over NRCS's own daily
+  // statistics. Two files, loaded only while the layer is on: SNOTEL_WY (today's values) and SNOTEL_WYSTATS (history).
+  let snWy = null, snStats = null, snWyAt = 0, snWyBusy = false;
+  // BEGIN snPlot (tests/test_map_snotel.py runs this block, with coChart, under node)
+  // NRCS's shading, bottom to top (its red, orange, yellow-green, cyan, blue), muted
+  const SN_BANDS = [[null, 'min', '#c98a86'], ['min', 'p10', '#d9a78c'], ['p10', 'p30', '#dccf94'], ['p30', 'p70', '#a5c9a0'], ['p70', 'p90', '#a3cdd1'], ['p90', 'max', '#9db4d6']];
+  function snUndelta(a) { let v = 0; return (a || []).map(d => d == null ? null : (v += d) / 100); }
+  const snIn = v => String(+v.toFixed(2)).replace(/^(-?\d+)$/, '$1.0') + ' in';
+  function snRuns(a) {      // [[day, value], ...] for each unbroken run of days, so missing days stay a gap
+    const out = []; let run = null;
+    a.forEach((v, i) => { if (v == null) run = null; else { if (!run) out.push(run = []); run.push([i, v]); } });
+    return out;
+  }
+  function snPlot(id, wyData, stData) {
+    if (!wyData) return '';
+    const w = 280, h = 130, wy = wyData.wy, d0 = Date.UTC(wy - 1, 9, 1), n = Math.round((Date.UTC(wy, 9, 1) - d0) / 864e5);
+    const day = i => new Date(d0 + i * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const cur = (wyData.sites[id] || []).map(v => v == null ? null : v / 10);
+    const known = stData && stData.wy === wy ? stData.sites[id] : null, st = {};
+    if (known && known.med) ['med', 'min', 'p10', 'p30', 'p70', 'p90', 'max'].forEach(k => { st[k] = snUndelta(known[k]); });
+    const all = cur.concat(st.max || [], known && known.peak ? [known.peak[1] / 100] : []).filter(v => v != null);
+    if (!all.length) return '';
+    const hi = Math.max(1, ...all) * 1.04, lo = Math.min(0, ...all);
+    const X = i => (i / (n - 1)) * (w - 4) + 2, Y = v => h - 4 - ((v - lo) / (hi - lo)) * (h - 10);       // as coChart
+    const txt = (x, y, s, a) => '<text x="' + x + '" y="' + y + '" font-size="9" font-family="system-ui" fill="#666"' + (a ? ' text-anchor="' + a + '"' : '') + '>' + s + '</text>';
+    let back = '', front = '';
+    if (st.med) for (const [a, b, c] of SN_BANDS) {
+      const top = st[b], bot = a ? st[a] : top.map(v => v == null ? null : 0);
+      for (const r of snRuns(top.map((v, i) => v == null || bot[i] == null ? null : v)))
+        back += '<path fill="' + c + '" fill-opacity=".45" d="M' + r.map(p => X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('L') + 'L' + r.slice().reverse().map(p => X(p[0]).toFixed(1) + ' ' + Y(bot[p[0]]).toFixed(1)).join('L') + 'Z"/>';
+    }
+    const step = [1, 2, 5, 10, 20, 50].find(s => hi / s <= 4.5) || 100;
+    for (let v = step; v < hi; v += step) {
+      const y = Y(v).toFixed(1);
+      back += '<line x1="2" x2="' + (w - 2) + '" y1="' + y + '" y2="' + y + '" stroke="#000" stroke-opacity=".1"/>' + txt(3, (Y(v) - 2).toFixed(1), v + (v + step >= hi ? ' in' : ''));
+    }
+    for (let m = 0; m < 12; m++) {
+      const i = Math.round((Date.UTC(wy - 1, 9 + m, 1) - d0) / 864e5), x = X(i).toFixed(1);
+      front += '<line x1="' + x + '" x2="' + x + '" y1="' + (h - 4) + '" y2="' + h + '" stroke="#999"/>' + txt(x, h + 9, 'ONDJFMAMJJAS'[m], 'middle');
+    }
+    const curRuns = snRuns(cur), series = [{ pts: [[0, lo], [n - 1, lo]], color: '#999', width: 1 }];      // the axis: sets the full Oct 1-Sep 30 span
+    const add = (a, color, width) => { for (const r of snRuns(a || [])) series.push({ pts: r, color: color, width: width }); };
+    add(st.min, '#b98480', 1); add(st.max, '#7f98c2', 1); add(st.med, '#4f9a55', 1.5); add(cur, '#111', 2);
+    for (const r of curRuns) if (r.length === 1) front += '<circle cx="' + X(r[0][0]).toFixed(1) + '" cy="' + Y(r[0][1]).toFixed(1) + '" r="1.2" fill="#111"/>';
+    if (known && known.peak) { const x = X(known.peak[0]), y = Y(known.peak[1] / 100); front += '<path stroke="#2f7a36" stroke-width="1.5" d="M' + (x - 3).toFixed(1) + ' ' + (y - 3).toFixed(1) + 'l6 6m0 -6l-6 6"/>'; }
+    let last = cur.length - 1; while (last >= 0 && cur[last] == null) last--;
+    if (last >= 0) front += '<circle cx="' + X(last).toFixed(1) + '" cy="' + Y(cur[last]).toFixed(1) + '" r="2.5" fill="#111"/>';
+    const med = i => st.med && st.med[i] != null ? 'median ' + snIn(st.med[i]) : '', hover = [];
+    for (let i = 0; i < n; i++) {
+      const v = cur[i] == null ? null : cur[i], m = med(i);
+      if (v == null && !m) continue;
+      hover.push([i, v != null ? v : st.med[i], day(i) + ': ' + [v != null ? snIn(v) : i < last ? 'no reading' : '', m].filter(Boolean).join(', ')]);
+    }
+    if (!hover.length) return '';
+    const svg = coChart(series, hover, -1, w, h, lo, hi).replace(/(<svg[^>]*>)/, (m0, tag) => tag.replace('margin:6px 0', 'margin:6px 0 14px') + back).replace('<g class="trk"', () => front + '<g class="trk"');
+    const key = (c, s) => '<span style="color:' + c + ';font-weight:700">—</span> ' + s;
+    return '<div style="margin-top:6px">Snow water equivalent, water year ' + wy + '</div>' + svg +
+      '<div style="font-size:11px;color:#666;max-width:' + w + 'px">' + (last >= 0 ? '<b style="color:#111">' + day(last) + ': ' + snIn(cur[last]) + '</b>' + (med(last) ? ', ' + med(last) : '') : 'No reading from NRCS this water year') + '<br>' +
+      key('#111', 'this year') + (st.med ? ' · ' + key('#4f9a55', 'median (' + (known.med_of === 'record' ? 'all years' : known.med_of.replace('-', '–')) + ')') + (known.peak ? ' · × median peak' : '') + '<br>shading: lowest to highest since ' + known.y0 + ', split at the 10, 30, 70 and 90th percentiles'
+        : ' · ' + (known ? 'NRCS has no statistics for this station yet' : 'history not available')) + '</div>';
+  }
+  // END snPlot
+  function loadSnWy() {      // daily values every 3 h at most; the history once, then again only for a new water year or after a failure
+    if (snWyBusy || (snWyAt && Date.now() - snWyAt < 3 * 3600 * 1000 && snStats)) return;
+    snWyBusy = true;
+    const done = () => {
+      snWyBusy = false; snWyAt = Date.now();
+      snLayer.eachLayer(m => {      // a card opened while the files were loading gets its plot now
+        if (!m.isPopupOpen()) return;
+        m.getPopup().update(); const el = m.getPopup().getElement(); if (el) el.querySelectorAll('svg.rvchart').forEach(attachTracker);
+      });
+    };
+    loadScript('data/snotel_wy.js', () => {
+      snWy = window.SNOTEL_WY || snWy;
+      if (snStats && snWy && snStats.wy === snWy.wy) done();
+      else loadScript('data/snotel_wystats.js', () => { snStats = window.SNOTEL_WYSTATS || snStats; done(); }, done);
+    }, done);
+  }
   function snCard(s) {
     const row = (k, v) => '<div>' + k + ': ' + v + '</div>';
     let h = '<div style="font:13px system-ui;min-width:230px"><b>' + s.name + '</b> <span style="color:#666">' + ({ SNTL: 'SNOTEL', SCAN: 'SCAN soil site', BC: 'BC snow pillow' }[s.net] || s.net) + (s.elev ? ' · ' + Math.round(s.elev).toLocaleString() + ' ft' : '') + '</span>';
@@ -954,6 +1032,7 @@
     const ds = Object.keys(s.soil || {}).sort((a, b) => a - b);
     if (ds.length) h += '<table style="border-collapse:collapse;font-variant-numeric:tabular-nums;margin:6px 0 2px"><tr><th style="text-align:left;padding:1px 6px 1px 0;font-weight:600">Soil</th><th style="padding:1px 6px;font-weight:600">moisture</th><th style="padding:1px 6px;font-weight:600">temp</th></tr>' +
       ds.map(d => '<tr><td style="padding:1px 6px 1px 0;color:#666">' + d + ' in</td><td style="padding:1px 6px;text-align:right">' + (s.soil[d].m != null ? s.soil[d].m.toFixed(1) + '%' : '–') + '</td><td style="padding:1px 6px;text-align:right">' + (s.soil[d].t != null ? Math.round(s.soil[d].t) + '°F' : '–') + '</td></tr>').join('') + '</table>';
+    if (s.net === 'SNTL') h += snWyBusy && !snWy ? '<div style="color:#666;height:190px;width:280px">Loading the snow water plot…</div>' : snPlot(s.id, snWy, snStats);
     const link = snLink(s), when = s.t ? (s.net === 'BC' ? new Date(s.t * 1000).toLocaleDateString() : new Date(s.t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : '';
     h += '<div style="color:#666;margin-top:4px">' + (when ? 'last report ' + when : '') + (link ? (when ? ' · ' : '') + '<a href="' + link + '" target="_blank" rel="noopener">' + (link.indexOf('/SNWD/') >= 0 ? 'snow depth plot' : link.indexOf('site-plots') >= 0 ? 'snow water equivalent plot' : 'station page') + '</a>' : '') + '</div></div>';
     return h;
@@ -1017,6 +1096,7 @@
     let left = 2; const done = () => { if (--left === 0) renderSnotel(); };
     loadScript('data/snotel.js', () => { snData = window.SNOTEL || snData; done(); }, () => { snData = snData || { note: 'SNOTEL data not available yet', sites: [] }; done(); });
     loadScript('data/basins.js', () => { basinData = window.BASINS || basinData; done(); }, done);
+    if (REG.snotel !== false) loadSnWy();
   }
   $('lySnotel').onchange = e => { if (e.target.checked) { snGroup.addTo(map); if (!snData) loadSnotel(); else renderSnotel(); } else map.removeLayer(snGroup); };
   document.querySelectorAll('#snModes .chip').forEach(c => c.onclick = () => { snMode = c.dataset.mode; if (snMode === 'basins' && !SN_BASIN_EL[snEl]) setSnEl('swe'); renderSnotel(); });

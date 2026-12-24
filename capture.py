@@ -266,6 +266,11 @@ def capture_all():
             ok.append("stations %d" % stations.build(log))
         except Exception as e:  # noqa: BLE001
             log("stations FAILED: %r" % e)
+        try:                                  # water-year SWE for the SNOTEL popup's mini plot
+            import snotel_wy
+            ok.append("snotel_wy %d" % snotel_wy.build(log))
+        except Exception as e:  # noqa: BLE001
+            log("snotel_wy FAILED: %r" % e)
         try:
             import forecast
             forecast.build(log)

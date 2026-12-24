@@ -42,7 +42,7 @@ RETAIN_H = 30                      # rolling archive: keep this many hours of sc
 SKIP_WITHIN_MIN = 30               # judgment call (2026-09-28): a queued second hourly run starts within minutes of the first
                                    # one's end; the next hour's run starts >= 41 min after it (runs measured 7-19 min)
 STATE_PREFIX = region.prefix() + "state/"
-STATE_FILES = ["dem_z7.npy", "huc6.geojson", "station_meta_cache.json", "snotel_meta_cache.json", "usgs_median_cache.json", "nwps_cache.json",
+STATE_FILES = ["dem_z7.npy", "huc6.geojson", "station_meta_cache.json", "snotel_meta_cache.json", "snotel_wy_cache.json", "usgs_median_cache.json", "nwps_cache.json",
                "usgs_lid_cache.json", "nws_stations_cache.json", "zone_cache.json", "snodas.js", "youtube_cache.json", "aq_cache.json",
                "fires_cache.json", "smoke_cache.json", "tides_cache.json", "currents_cache.json",
                "swell_cache.json", "nwps_wave_cache.json"]

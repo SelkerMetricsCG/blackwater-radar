@@ -103,7 +103,7 @@ npx wrangler deploy      # Worker "radar": ./web plus site_worker.js; Node must 
 
 ## map.html conventions
 - Data comes in by `<script>` tags with a `?t=` cache-buster (the bucket has no CORS header). Globals:
-  `RADAR_DATA`, `STATIONS`, `SNOTEL`, `BASINS`, `RIVERS`, `MRMS`, `SNODAS`, `FORECAST`, `FREEZING`, `ALERTS`,
+  `RADAR_DATA`, `STATIONS`, `SNOTEL`, `SNOTEL_WY`, `SNOTEL_WYSTATS`, `BASINS`, `RIVERS`, `MRMS`, `SNODAS`, `FORECAST`, `FREEZING`, `ALERTS`,
   `AVALANCHE`, `WEBCAMS`, `AIRQ`, `FIRES`, `PERIMS`, `SMOKE`, `VALUES`.
 - Panel: groups are `.sec.grp`; a layer is a `label.opt` checkbox followed by a `.subwrap data-for=<id>`
   that opens only while it is on. The group badge counts `.body > .opt > input:checked`, so sub-controls
@@ -159,6 +159,13 @@ npx wrangler deploy      # Worker "radar": ./web plus site_worker.js; Node must 
   pillows daily); `stations.py` takes its records from there. New snow from any depth sensor is `newsnow.py`'s storm
   total; its parameters are in `snotel_config.yaml`, the method check in `snotel_check/` (method card `METHOD.md`),
   anomalies in `ANOMALY_LOG.md`.
+- SNOTEL popup mini plot (`snotel_wy.py`, 2026-12-24, hourly job after `stations`): a small copy of NRCS's period-of-record
+  SWE plot. History (min, 10/30/70/90th percentiles, max, 1991-2020 median, median peak) is NRCS's own, from the CSV behind
+  each plot page (`.../site-plots/POR/WTEQ/<ST>/<name>.csv`), refetched every 30 days, 60 stations a run; this water year's
+  daily SWE comes from AWDB once a day, from 6 AM local. Ask AWDB for `periodRef=START`: its default stamps the same value a
+  day earlier than NRCS's plots and reports do. Writes `data/snotel_wy.js` (tenths of an inch) and `data/snotel_wystats.js`
+  (hundredths, day-to-day differences; ~1.7 MB for pnw, ~350 KB compressed), state `snotel_wy_cache.json`. The page loads
+  both only with the layer on (`loadSnWy`, `snPlot`); missing days stay gaps.
 - Air quality (`airquality.py`, 15-minute job): permanent monitors show AirNow's `PM25_AQI` unchanged (AirNow
   guidelines); only temporary monitors (USFS AirFire export) get AQI from `aqi_from_pm25` (EPA 2024 breakpoints).
   Never take times from `AirNowWildfire.csv` (its rows carry the file's hour; values are 1-3 h older). State:
