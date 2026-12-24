@@ -32,6 +32,13 @@ Pushes and deploys: Chris runs them from Run-button blocks (format in `../CLAUDE
 - LIVE 13:02 and checked on the live site (weather stations, mouse): hover card closes on mouse move, a click pins it
   (`4f06c7a`, deploy fcda9639 by the western-radar session). Not checked: fire icons, road lines, SNOTEL, touch. Chris has
   not yet ruled on the judgment calls in its `HISTORY.md` entry (4 px tolerance, no hover card while another card is open).
+- LIVE 13:02 (`38ba626`, deploy `fcda9639`): radar over the whole West from every western region (`west.py`, R2 `west/`;
+  how it works in `CLAUDE.md`, checks and the unapproved design choices in `HISTORY.md`). First `west` step 64 s; live
+  check from Utah & Colorado zoomed out shows Northwest radar. Still to check: "Aggregated 12/24 hour radar" zoomed out
+  on the live site (after ~15:00 PST, once `west/` holds most of 24 h), a phone, loop playback zoomed out, and the
+  bucket's Class A count in a day or two (expected about +670 a day). Open for Chris: the design choices in the
+  2026-12-24 "built, not released" entry, mainly half resolution outside the region window, no RainViewer fallback
+  there, and blank offshore beyond radar range looking like no rain.
 - Agent worktrees still on disk: `.claude/worktrees/agent-a62c825cd45920185`, `agent-a847408390b66be66` (branches merged).
 
 ## 14. Shared links and "Share this map" (2026-12-01)

@@ -216,3 +216,18 @@ the state of open work is in `HANDOFF.md`.
   a 12.8 in median on 24 Dec, a station without statistics, one without a SWE sensor, a gap, missing files, phone width). Found, not
   fixed: tall cards slide under the Layers button and zoom controls on a phone.
 - Files: `HANDOFF.md`, `HISTORY.md` (this entry); code as listed in the two entries above.
+
+## 2026-12-24: wide western radar released
+- What: the branch above merged into main (`38ba626`, after merging main with the Avalanche Canada and hover-card work
+  into it), pushed 13:02 PST, page built and deployed (version `fcda9639-bcd0-40f3-a9c4-e428002c0277`).
+- Who decided: Chris, 13:00 ("Merge and deploy"). The agent's design choices listed in the entry above went live as
+  built; Chris was shown the two visible ones (half resolution outside the region window, newest frame up to 15 min
+  later) and has not commented on the rest.
+- Checked: full suite before the merge, 607 pass and the 3 known local-only failures; live page equal to
+  `web/index.html`; first run with the `west` step (51668326873, 13:15 PST) took 64 s for 24 scans and the whole run
+  8 min 12 s (the two runs before: 6 min 47 s and 5 min 56 s); `west/frames.js` held 48 scans after two runs; live
+  site from Utah & Colorado zoomed out shows radar over Washington, Oregon, Idaho and Montana, no console errors;
+  Sierra shows echoes outside its window.
+- Not checked: a phone; loop playback zoomed out; the wide 12/24 h sums on the live site (they need the shared
+  archive to reach 90 % of the region's scan count, about 2 h after release); the measured R2 operation count.
+- Files: `HISTORY.md`, `HANDOFF.md`.
