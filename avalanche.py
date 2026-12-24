@@ -6,11 +6,15 @@ Writes data/avalanche.js -> window.AVALANCHE = GeoJSON FeatureCollection with
 danger level, color, travel advice, dates and a link per zone. Off season the
 zones carry 'no rating'.
 
-Run standalone:  python avalanche.py
+Regions with "avcan": True also get AVALANCHE.ca, Avalanche Canada's regions (avcan.py). They stay out of
+features, which the snow model reads.
+
+Run standalone:  python avalanche.py [folder]     (a folder writes there instead of the region's data folder)
 """
 import datetime as dt
 import json
 import os
+import sys
 import time
 import urllib.request
 
@@ -26,7 +30,7 @@ KEEP = ("name", "danger", "danger_level", "travel_advice", "start_date", "end_da
         "fillOpacity", "off_season", "center", "center_id", "center_link", "warning")
 
 
-def build(log=print):
+def build(log=print, out_dir=None):
     req = urllib.request.Request(URL, headers={"User-Agent": UA, "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=60) as r:
         g = json.load(r)
@@ -52,13 +56,17 @@ def build(log=print):
     _LAST["features"] = feats
     data = {"type": "FeatureCollection", "features": feats,
             "updated": dt.datetime.now().strftime("%a %b %d %I:%M %p"), "updated_t": int(time.time())}
-    os.makedirs(DATA, exist_ok=True)
-    with open(OUT + ".tmp", "w", encoding="utf-8") as f:
+    if region.cfg().get("avcan"):
+        import avcan
+        data["ca"] = avcan.block(touches, log)
+    out = os.path.join(out_dir, "avalanche.js") if out_dir else OUT
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out + ".tmp", "w", encoding="utf-8") as f:
         f.write("window.AVALANCHE = %s;\n" % json.dumps(data, separators=(",", ":")))
-    os.replace(OUT + ".tmp", OUT)
+    os.replace(out + ".tmp", out)
     log("avalanche: %d zones, %s" % (len(feats), ", ".join(sorted(set(x["properties"]["danger"] or "?" for x in feats)))))
     return len(feats)
 
 
 if __name__ == "__main__":
-    build()
+    build(out_dir=sys.argv[1] if len(sys.argv) > 1 else None)

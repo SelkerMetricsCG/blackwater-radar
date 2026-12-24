@@ -24,6 +24,7 @@ REGIONS = {
         "tz_offset_h": -8,        # snow model: standard-time offset of the archive's local dates (Pacific)
         "coastal": True,          # Coastal group: buoys, tides, marine forecast, SST, PZ alerts (only pnw so far)
         "marine_cwa": ["SEW", "PQR", "MFR", "EKA"],   # NWS offices whose coastal-waters zones marine.py draws
+        "avcan": True,            # Avalanche Canada regions in the avalanche layer (avcan.py)
         "wsdot": True,            # road conditions from Washington State DOT (roads.py)
         "asos": ["KEAT", "KSEA", "KPAE", "KYKM", "KELN", "KGEG", "KPUW", "KALW", "KPDT", "KMWH", "KEPH", "KOMK", "KBFI",
                  "KOLM", "KPDX", "KTTD", "KDLS", "KBLI", "KS52", "KAWO", "KRNT", "KTIW", "KHQM", "KSMP", "KCOE", "KLWS", "KBOI"],
@@ -46,7 +47,7 @@ REGIONS = {
         "name": "Idaho, Montana & Wyoming", "tiles": (22, 26, 43, 47),
         "home": [45.7, -111.0, 7], "focus": (44.5, 46.9, -112.5, -109.5),
         "states": ["ID", "MT", "WY"], "snotel_states": ["ID", "MT", "WY"],
-        "cocorahs_states": ["MT", "ID", "WY"], "ndfd": "nrockies",
+        "cocorahs_states": ["MT", "ID", "WY"], "ndfd": "nrockies", "avcan": True,
         "asos": ["KBZN", "KHLN", "KBTM", "KMSO", "KGTF", "KBIL", "KWYS", "KJAC", "KCOD", "KIDA", "KSUN", "KLVM", "KDLN", "KRIW", "KPIH"],
     },
     # east of GOES-West's view; no SNOTEL sites; the NDFD "neast" sector stops short of western NY, so CONUS.
