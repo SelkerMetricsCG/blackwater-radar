@@ -17,7 +17,7 @@ import os
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-UA = "RadarTracker/1.0 (personal weather map; chris.gabrielli@gmail.com)"
+UA = "RadarTracker/1.0 (weather map; radar.blackwaterlabs.org)"
 URL = "https://api.avalanche.org/v2/public/product?type=forecast&center_id=%s&zone_id=%s"
 STABLE = ("id", "product_type", "published_time", "updated_at", "expires_time", "bottom_line", "hazard_discussion",
           "danger", "forecast_avalanche_problems")

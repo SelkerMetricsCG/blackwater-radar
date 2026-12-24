@@ -3,6 +3,21 @@
 Read `CLAUDE.md` in this folder for how the site works. Two pieces of work are open (2 and 3).
 Pushes and deploys: Chris runs them from Run-button blocks (format in `../CLAUDE.md`); read his Terminal panel afterwards.
 
+## 15. Start here: 2026-12-24 session (hover delay, aggregated radar, pins, WSDOT roads, SNOTEL mini plot)
+- LIVE and checked: hover delay (`b1e8aed`), aggregated 12/24 h radar (`be98a21`), pins (`403605f`). Details in `HISTORY.md`.
+- PUSHED 09:25, page NOT yet deployed: WSDOT road conditions layer (`roads.py`, `f8354c9`) and the SNOTEL popup mini
+  plot (`snotel_wy.py`, `4f46f82`), both built by Opus agents and merged (`c1a54c0`). 561 tests pass.
+- Next: (1) once `pnw/data/roads.js` is on R2 (15-minute job), look at the layer in the local page (`build_web.py`,
+  preview `radar-web`) and compare a few passes with WSDOT; (2) once `pnw/data/snotel_wy.js` and `snotel_wystats.js`
+  are on R2 (hourly job; the history fills over about 5 hourly runs for pnw), check the SNOTEL card's plot on hover and
+  on a phone-width window; (3) then `npx --yes wrangler deploy` and diff the live page.
+- Open for Chris: optional WSDOT access code (free, needs his email; Actions secret `WSDOT_ACCESS_CODE`) adds pass
+  temperature and report time, without it pass reports carry no time and can be days old; the judgment calls listed
+  "not yet approved" in the 2026-12-24 `HISTORY.md` entries; `snotel_wystats.js` is ~1.7 MB (~350 KB compressed) per
+  region, loaded when the SNOTEL layer is on; his Gmail address is in the User-Agent of `capture.py`, `alerts.py` and
+  `stations.py` (conflicts with the no-personal-data rule; the privacy hook refuses shell commands that name those files).
+- Agent worktrees still on disk: `.claude/worktrees/agent-a62c825cd45920185`, `agent-a847408390b66be66` (branches merged).
+
 ## 14. Shared links and "Share this map" (2026-12-01)
 - Links carry layers, view, basemap and settings; a "Share this map" button makes one (format in `CLAUDE.md`,
   map.html conventions; why in `HISTORY.md`). Checked locally in the in-app browser: link opens Sierra with

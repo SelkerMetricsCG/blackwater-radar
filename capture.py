@@ -37,7 +37,7 @@ RADAR_DIR = os.path.join(FRAMES, "radar")
 DBZ_DIR = os.path.join(FRAMES, "dbz")
 LOG = os.path.join(ROOT, "capture.log")
 STOPFILE = os.path.join(ROOT, "STOP")
-UA = "RadarTracker/1.0 (personal radar archive; chris.gabrielli@gmail.com)"
+UA = "RadarTracker/1.0 (weather map; radar.blackwaterlabs.org)"
 
 # --- map window ----------------------------------------------------------------
 Z, X0, X1, Y0, Y1 = region.window()

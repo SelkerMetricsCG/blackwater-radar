@@ -20,7 +20,7 @@ import region
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR = os.path.join(region.frames_dir(), "sat")
-UA = "RadarTracker/1.0 (personal weather map; chris.gabrielli@gmail.com)"
+UA = "RadarTracker/1.0 (weather map; radar.blackwaterlabs.org)"
 LAYER = "GOES-%s_ABI_GeoColor" % region.cfg().get("goes", "West")
 Z, X0, X1, Y0, Y1 = region.window()
 T = 256

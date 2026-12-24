@@ -21,7 +21,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = region.data_dir()
 OUT = os.path.join(DATA, "rivers.js")
 MEDIAN_CACHE = os.path.join(DATA, "usgs_median_cache.json")
-UA = "RadarTracker/1.0 (personal weather map; chris.gabrielli@gmail.com)"
+UA = "RadarTracker/1.0 (weather map; radar.blackwaterlabs.org)"
 
 # map window split into boxes the USGS service accepts (each well under 25 square degrees)
 _lat0, _lat1, _lon0, _lon1 = region.bbox()

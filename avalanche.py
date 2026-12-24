@@ -19,7 +19,7 @@ import region
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = region.data_dir()
 OUT = os.path.join(DATA, "avalanche.js")
-UA = "RadarTracker/1.0 (personal weather map; chris.gabrielli@gmail.com)"
+UA = "RadarTracker/1.0 (weather map; radar.blackwaterlabs.org)"
 URL = "https://api.avalanche.org/v2/public/products/map-layer"
 _LAST = {"features": None}        # this run's zones, for snow/avyproducts.py
 KEEP = ("name", "danger", "danger_level", "travel_advice", "start_date", "end_date", "link", "color",

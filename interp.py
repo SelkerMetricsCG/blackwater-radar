@@ -25,7 +25,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = region.data_dir()
 OUT_DIR = os.path.join(region.frames_dir(), "interp")
 DEM_FILE = os.path.join(DATA, "dem_z7.npy")
-UA = "RadarTracker/1.0 (personal weather map; chris.gabrielli@gmail.com)"
+UA = "RadarTracker/1.0 (weather map; radar.blackwaterlabs.org)"
 
 Z, X0, X1, Y0, Y1 = region.window()
 T = 256

@@ -30,7 +30,7 @@ DATA = region.data_dir()
 OUT_DIR = os.path.join(region.frames_dir(), "freezing")
 TMP = os.path.join(OUT_DIR, "_grib")
 OUT = os.path.join(DATA, "freezing.js")
-UA = "RadarTracker/1.0 (personal weather map; chris.gabrielli@gmail.com)"
+UA = "RadarTracker/1.0 (weather map; radar.blackwaterlabs.org)"
 
 STEP_FT = 500
 BB = region.bbox()                       # contour and band interval

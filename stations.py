@@ -30,7 +30,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = region.data_dir()
 OUT = os.path.join(DATA, "stations.js")
 CACHE = os.path.join(DATA, "station_meta_cache.json")
-UA = "RadarTracker/1.0 (personal weather map; chris.gabrielli@gmail.com)"
+UA = "RadarTracker/1.0 (weather map; radar.blackwaterlabs.org)"
 
 # map window (same as capture.py)
 LAT0, LAT1, LON0, LON1 = region.bbox()

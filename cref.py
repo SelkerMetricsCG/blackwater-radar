@@ -39,7 +39,7 @@ MAX_NEW = 24           # cap per run so a cycle never balloons
 CACHE_KEEP_H = 4       # decoded CONUS grids older than this are removed
 DISPLAY_PX = 512       # per zoom-7 tile, matches the old frames (5 tiles -> 2560 px)
 DBZ_PX = 256
-UA = "RadarTracker/1.0 (personal radar archive; chris.gabrielli@gmail.com)"
+UA = "RadarTracker/1.0 (weather map; radar.blackwaterlabs.org)"
 KEY_RE = re.compile(r"MRMS_MergedReflectivityQCComposite_00\.50_(\d{8})-(\d{6})\.grib2\.gz$")
 
 _Z, X0, X1, Y0, Y1 = region.window()

@@ -22,7 +22,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = region.data_dir()
 OUT = os.path.join(DATA, "basins.js")
 HUC_FILE = os.path.join(DATA, "huc6.geojson")
-UA = "RadarTracker/1.0 (personal weather map; chris.gabrielli@gmail.com)"
+UA = "RadarTracker/1.0 (weather map; radar.blackwaterlabs.org)"
 LAT0, LAT1, LON0, LON1 = region.bbox()
 
 

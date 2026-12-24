@@ -123,3 +123,13 @@ the state of open work is in `HANDOFF.md`.
   points; the one-hour stale warning; the 15-minute slot.
 - Files: `roads.py`, `capture.py`, `region.py`, `build_web.py`, `.github/workflows/capture.yml`, `map.html`, `terms.html`,
   `tests/test_roads.py`, `tests/test_map_roads.py`, `tests/fixtures/wsdot_2026-12-24.json`, `CLAUDE.md`, `HISTORY.md`.
+
+## 2026-12-24: no email address in the jobs' User-Agent
+- What: the User-Agent that 17 pipeline modules send (radar, alerts, stations, forecast, rivers, satellite, webcams,
+  avalanche, the snow archive modules and others) now reads `RadarTracker/1.0 (weather map; radar.blackwaterlabs.org)`.
+  It used to carry a personal email address.
+- Why: the rule that no name or email goes into a header the jobs send. The site address stays as the contact the
+  Weather Service asks automated clients to give.
+- Who decided: Chris, after two agents flagged it.
+- Checked: no email address left in the tracked files; the full test suite passes apart from the 3 known local-only failures.
+- Files: the `UA =` line of each module, `HISTORY.md`.

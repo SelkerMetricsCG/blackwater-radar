@@ -21,7 +21,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = region.data_dir()
 OUT = os.path.join(DATA, "alerts.js")
 ZONES = os.path.join(DATA, "zone_cache.json")
-UA = "RadarTracker/1.0 (personal weather map; chris.gabrielli@gmail.com)"
+UA = "RadarTracker/1.0 (weather map; radar.blackwaterlabs.org)"
 
 
 def alert_url(states, coastal):

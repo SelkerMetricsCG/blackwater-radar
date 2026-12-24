@@ -16,7 +16,7 @@ import os
 import urllib.parse
 import urllib.request
 
-UA = "RadarTracker/1.0 (personal weather map; chris.gabrielli@gmail.com)"
+UA = "RadarTracker/1.0 (weather map; radar.blackwaterlabs.org)"
 BASE = "https://api.avalanche.org/obs/v1/public/"
 KINDS = ("observation", "avalanche_observation")
 OBS_DAYS = 3

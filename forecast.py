@@ -33,7 +33,7 @@ SNOWVALS = os.path.join(DATA, "snowvals")      # archive-only grids for the snow
 SNOW_FIELDS = (("ds.sky.bin", "sky", "%", 1.0, 0.0), ("ds.td.bin", "td", "F", 1.8, -459.67), ("ds.wspd.bin", "wspd", "mph", 2.23694, 0.0),
                ("ds.wdir.bin", "wdir", "deg", 1.0, 0.0))     # wdir: direction the wind blows from, degrees clockwise from north
 SNOW_HOURS = 48
-UA = "RadarTracker/1.0 (personal weather map; chris.gabrielli@gmail.com)"
+UA = "RadarTracker/1.0 (weather map; radar.blackwaterlabs.org)"
 BASE_URL = "https://tgftp.nws.noaa.gov/SL.us008001/ST.opnl/DF.gr2/DC.ndfd/AR.%s/VP.001-003/" % region.cfg()["ndfd"]
 
 Z, X0, X1, Y0, Y1 = region.window()
