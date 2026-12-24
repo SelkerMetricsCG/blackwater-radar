@@ -133,3 +133,23 @@ the state of open work is in `HANDOFF.md`.
 - Who decided: Chris, after two agents flagged it.
 - Checked: no email address left in the tracked files; the full test suite passes apart from the 3 known local-only failures.
 - Files: the `UA =` line of each module, `HISTORY.md`.
+
+## 2026-12-24: radar covers the whole West from every western region (built, not released)
+- What: a shared radar picture of the West (`west.py`, first step of `capture.yml`, R2 prefix `west/`), zoom-7 tiles
+  x 17-27, y 40-52 (132.19-101.25 W, 29.54-55.78 N), 256 px per tile, drawn by the page around each western region's
+  own window (pnw, sierra, utco, imw; their own 512 px frames unchanged; `ne` unchanged). Covers the radar loop and the
+  12/24 h radar sums. Totals, click values and every other layer stay on the region window; a click outside it with
+  radar on says so and links the region that covers the spot.
+- Why: Chris, 09:51 and 10:00: "weather doesn't follow my prescribed boundaries ... i want every zone to have full
+  radar coverage of the entire western US and Canada" (extent from his screenshot).
+- Limits: MRMS ends at 130 W and 55 N, and has no radar coverage far offshore (blank there looks like no rain).
+  About +670 R2 Class A operations a day (calculated), about +1 min per capture run (estimated).
+- Who decided: Chris asked; the design and the choices below are an Opus agent's, not yet approved by Chris: 256 px
+  per tile outside the window; shared sum used only at >= 90 % of the region's scan count and <= 1 h behind; no
+  RainViewer fallback outside the windows; regions skip a scan newer than the shared picture (newest frame up to
+  15 min later); zoomed out, the whole loop preloads (up to ~70 MB at 24 h); refill 24 scans a run, 30 h kept, WebP 80.
+- Checked: 17 new tests pass; agent reports 579 pass and the 3 known local-only failures; 19 live scans built locally,
+  shared grid equal to all four regions' 256 px crops on one scan; pnw zoomed out in the browser. Not checked: a real
+  Actions/R2 run, a phone, sierra and utco in the browser, loop smoothness zoomed out.
+- Files: `west.py`, `region.py`, `cref.py`, `build_web.py`, `map.html`, `.github/workflows/capture.yml`, `CLAUDE.md`,
+  `tests/test_west.py`, `tests/test_map_radar_wide.py`. Branch `worktree-agent-a6fe040c1e16f0f63`, commit `c7320e4`.
