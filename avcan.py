@@ -6,11 +6,13 @@ block() returns the "ca" part of data/avalanche.js. It is kept apart from AVALAN
 snow model reads features, and the API terms do not let these forecasts into derived products.
 
 The key comes only from the environment (AVCAN_API_KEY) and is sent in the x-api-key header. No key, no request.
-Ratings, names and times are the API's own strings, unchanged. No forecast text is kept.
+Ratings, names, times and warning titles are the API's own strings, unchanged. No forecast text is kept.
 """
 import datetime as dt
+import html
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -18,6 +20,8 @@ import urllib.request
 UA = "RadarTracker/1.0 (weather map; radar.blackwaterlabs.org)"
 BASE = "https://api.avalanche.ca/forecasts/en/"
 BANDS = ("alp", "tln", "btl")
+WARNINGS = ("spaw",)          # Special Public Avalanche Warning; the other type seen, "info", is closures and general notices
+TITLE = re.compile(r'\s*<a\b[^>]*\bhref="(https://[^"]+)"[^>]*>([^<]+)</a>\s*')
 
 
 def fetch(endpoint, key):
@@ -31,6 +35,23 @@ def when(iso):
     return dt.datetime.fromisoformat(iso.replace("Z", "+00:00"))
 
 
+def warnings(p):
+    """the warnings on a region's product: type, published title and link. A notification is one HTML string,
+    <a href=link>title</a>; anything else may be body text, which is not kept (title None: the page words it itself)"""
+    out = []
+    for n in p.get("notifications") or []:
+        if n.get("type") not in WARNINGS:
+            continue
+        m = TITLE.fullmatch(n.get("content") or "")
+        w = {"type": n["type"], "title": html.unescape(m.group(2)) if m else None, "url": html.unescape(m.group(1)) if m else None}
+        for ours, theirs in (("start", "from"), ("end", "to")):      # none sent on 2026-12-24; from/to are /metadata's names
+            if n.get(theirs):
+                when(n[theirs])
+                w[ours] = n[theirs]
+        out.append(w)
+    return out
+
+
 def forecast(p):
     """the fields the page shows, from one entry of /products"""
     r = p["report"]
@@ -41,8 +62,10 @@ def forecast(p):
         days.append({"end": d["date"]["value"], "day": d["date"]["display"],
                      "bands": [[b["display"], b["rating"]["value"], b["rating"]["display"]] for b in bands]})
     when(r["validUntil"])
-    return {"name": r["title"], "url": p["url"], "owner": p["owner"]["display"], "issued": r["dateIssued"],
-            "expires": r["validUntil"], "tz": r.get("timezone"), "days": days}
+    out = {"name": r["title"], "url": p["url"], "owner": p["owner"]["display"], "issued": r["dateIssued"],
+           "expires": r["validUntil"], "tz": r.get("timezone"), "days": days}
+    warn = warnings(p)
+    return dict(out, warnings=warn) if warn else out
 
 
 def features(areas, products, touches):

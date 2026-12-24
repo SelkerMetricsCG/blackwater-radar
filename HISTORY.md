@@ -142,6 +142,10 @@ the state of open work is in `HANDOFF.md`.
 - Why: Chris asked for Canadian avalanche forecasts and accepted Avalanche Canada's API terms (v1, 17 Dec 2026). The terms decide
   the wording, the links, the times, the missing forecast text, and that the snow model never sees the Canadian ratings (they sit in
   `AVALANCHE.ca`, apart from `features`).
+- Special Public Avalanche Warnings: Chris decided to show them before release. The region's card, tooltip and readout give the
+  warning's published title ("SPAW In Effect") in red, linked to avalanche.ca/spaw, also when the forecast has expired; the map colour
+  does not change. The API sends no start or end time with it (avalanche.ca says through Dec 28). Claude's calls, not yet approved:
+  a copy over 2 h old adds the time it was fetched; type `info` notices (closures) are left out.
 - Checked: five regions (Coquihalla, Akamina/Lizard, Glacier, Waterton, Kananaskis) agree with their avalanche.ca pages on every
   rating, day and time. The day rule agrees with the API's own map metadata for all 24 regions at five times.
   Not checked: the page in a browser; off-season answers of the API (none in December); a run on Actions with the secret.
@@ -149,6 +153,6 @@ the state of open work is in `HANDOFF.md`.
   forecast hides its ratings; a failed fetch shows "not available" for that hour, with no carry-over from the last run; No Rating and
   Early Season are grey (avalanche.ca colours Early Season blue); extreme uses avalanche.ca's colour because no US zone was extreme;
   the credit says "Kananaskis" because the API's owner field does (avalanche.ca writes "Kananaskis Mountain Rescue Program"); times are
-  in the forecast's own time zone; the Special Public Avalanche Warning flag is not shown; the label no longer names NWAC in pnw.
+  in the forecast's own time zone; the label no longer names NWAC in pnw.
 - Files: `avcan.py`, `avalanche.py`, `region.py`, `build_web.py`, `.github/workflows/hourly.yml`, `map.html`, `terms.html`,
   `tests/test_avcan.py`, `tests/test_map_avcan.py`, `tests/fixtures/avcan_2026-12-24.json`, `CLAUDE.md`, `HISTORY.md`.

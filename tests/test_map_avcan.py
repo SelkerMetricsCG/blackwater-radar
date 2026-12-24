@@ -124,6 +124,40 @@ def test_map_credit_names_each_agency_once():
         assert js("avcanCredits(ca)", ca=bad) == "" and "not available right now" in js("avcanNote(ca)", ca=bad)
 
 
+RED = '<a href="%s" target="_blank" rel="noopener" style="color:#dc2626;font-weight:700">SPAW In Effect</a>'
+
+
+def test_warning_shows_its_published_title_in_card_tip_and_readout():
+    z = zone("Akamina")
+    link = RED % "https://avalanche.ca/spaw"
+    card = on("avcanCard", z, THU_NOON)
+    assert link in card and card.index(link) < card.index("<table") and link in on("avcanReadout", z, THU_NOON)
+    assert text(on("avcanTip", z, THU_NOON)).endswith(": 3 - Considerable · SPAW In Effect")
+    assert on("avcanStyle", z, THU_NOON) == on("avcanStyle", dict(z, warnings=[]), THU_NOON)
+    for fn in ("avcanCard", "avcanReadout", "avcanTip"):
+        assert "SPAW" not in on(fn, zone("Coquihalla"), THU_NOON)              # not in the warning
+    own = dict(z, warnings=[dict(z["warnings"][0], url=None)])
+    assert RED % z["url"] in on("avcanCard", own, THU_NOON)
+    assert "Special Public Avalanche Warning in effect" in on("avcanCard", dict(z, warnings=[{"type": "spaw", "title": None, "url": None}]), THU_NOON)
+
+
+def test_ended_warning_is_gone_and_one_in_force_outlives_the_forecast():
+    z = zone("Akamina")
+    ended = dict(z, warnings=[dict(z["warnings"][0], end=THU_NOON)])
+    for fn in ("avcanCard", "avcanReadout", "avcanTip"):
+        assert "SPAW" not in on(fn, ended, THU_NOON) and "SPAW" in on(fn, ended, "2026-12-24T18:59:59Z")
+        assert "expired" in on(fn, z, THU_EVE) and "SPAW In Effect" in on(fn, z, THU_EVE)
+        assert "SPAW In Effect" in on(fn, {"id": "x", "warnings": z["warnings"]}, THU_NOON)
+
+
+def test_warning_from_an_old_copy_says_when_it_was_fetched():
+    z = zone("Akamina")
+    for fn in ("avcanCard", "avcanReadout", "avcanTip"):
+        at = lambda now: text(js("%s(p, Date.parse('%s'), Date.parse('%s'))" % (fn, now, THU_NOON), p=z))
+        assert "as of" not in at("2026-12-24T20:30:00Z")
+        assert re.search(r"SPAW In Effect \(as of Thu, Dec 24, \d\d:00 PM \S+\)", at("2026-12-24T21:30:00Z"))
+
+
 def test_every_level_has_its_colour_and_names_are_escaped():
     assert js("AVCAN_SCALE.map(avcanColor)") == ["#55b64f", "#f4e500", "#ff9933", "#e32321", "#231f20"]
     z = dict(zone("Coquihalla"), name="<img src=x>", owner="<b>", url="javascript:alert(1)")

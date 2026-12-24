@@ -269,7 +269,9 @@ npx wrangler deploy      # Worker "radar": ./web plus site_worker.js; Node must 
   expiry times on card and readout; expired = no ratings, no colour, "expired" with the time; no forecast = grey and said so; **no
   forecast text** (highlights, summaries, problems); the readout calls it the regional forecast, not the clicked spot's. Judgment calls:
   the day in force is the first whose published time (its end) is still ahead, as in the API's `/metadata` icons; No Rating and Early
-  Season are grey; the Special Public Avalanche Warning flag (`notifications`, type `spaw`) is not shown. Check without uploading:
+  Season are grey. Special Public Avalanche Warnings (Chris, 2026-12-24) are shown in red on card, tooltip and readout by their
+  published title and link only, never body text: each product's `notifications` of type `spaw`; type `info` is dropped. The API
+  gives a warning no end time, so a copy over 2 h old says when it was fetched. A warning does not change the map colour. Check without uploading:
   `REGION=pnw python avalanche.py <folder>`, then compare with the region's page on avalanche.ca. Page block `// BEGIN avcan`.
 - Ideas Chris has parked for this site: `BlackwaterLabs/NEXT_PROJECTS.md`, "Radar-site ideas parked for later".
 

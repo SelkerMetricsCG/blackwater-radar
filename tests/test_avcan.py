@@ -77,6 +77,24 @@ def test_no_forecast_text_reaches_the_file():
     assert "FORECAST TEXT" in json.dumps(d) and "FORECAST TEXT" not in json.dumps(avcan.features(d["areas"], d["products"], lambda g: True))
 
 
+SPAW = {"type": "spaw", "title": "SPAW In Effect", "url": "https://avalanche.ca/spaw"}
+
+
+def test_warnings_follow_their_region_and_keep_only_title_and_link():
+    d = load()
+    z = by_name(avcan.features(d["areas"], d["products"], lambda g: True))
+    assert {n for n, p in z.items() if "warnings" in p} == {"Waterton", "Akamina", "Bow Valley"}
+    assert all(p["warnings"] == [SPAW] for p in z.values() if "warnings" in p)       # Bow Valley's "info" notice is dropped
+
+
+def test_warning_content_that_is_not_a_linked_title_is_never_copied():
+    for content in ("<p>Long body text.</p>", '<a href="https://avalanche.ca/spaw">SPAW</a> and body text', '<a href="javascript:x">SPAW</a>', None):
+        assert avcan.warnings({"notifications": [{"type": "spaw", "content": content}]}) == [{"type": "spaw", "title": None, "url": None}]
+    timed = {"type": "spaw", "content": '<a href="https://avalanche.ca/spaw">A &amp; B</a>', "from": "2026-12-23T08:00:00Z", "to": "2026-12-29T07:00:00Z"}
+    assert avcan.warnings({"notifications": [timed]}) == [dict(SPAW, title="A & B", start=timed["from"], end=timed["to"])]
+    assert avcan.warnings({"notifications": None}) == avcan.warnings({}) == []
+
+
 def test_an_area_without_a_forecast_stays_empty_and_the_latest_of_two_wins():
     d = load()
     first, second = d["products"][:2]
