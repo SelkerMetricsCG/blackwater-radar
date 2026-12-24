@@ -34,7 +34,11 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      # radar of the whole West, once per run, drawn around each western region's own window; before the regions
+      - name: west
+        run: python west.py
       - name: pnw
+        if: always()
         run: REGION=pnw python cloud.py radar
       - name: sierra
         if: always()

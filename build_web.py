@@ -32,6 +32,8 @@ for key, c in region.REGIONS.items():
     x0, x1, y0, y1 = c["tiles"]
     regions[key] = {"name": c["name"], "home": c["home"],
                     "bounds": [[region.tile_lat(y1 + 1), region.tile_lon(x0)], [region.tile_lat(y0), region.tile_lon(x1 + 1)]]}
+    if key in region.WEST["regions"]:      # radar beyond the region's window (west.py)
+        regions[key]["wide"] = {"dir": region.WEST["prefix"], "bounds": region.tiles_bounds(region.WEST["tiles"]), "tz": region.TZ[key]}
     regions[key]["snotel"] = bool(c.get("snotel_states"))
     regions[key]["coastal"] = bool(c.get("coastal"))
     regions[key]["roads"] = bool(c.get("wsdot"))

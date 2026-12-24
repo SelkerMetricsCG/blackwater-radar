@@ -55,7 +55,7 @@ Northwest window, R2 paths without a region prefix, and drag-and-drop deploys). 
 ## How it runs (GitHub Actions, all free tier)
 | Workflow | When | Does |
 |---|---|---|
-| `capture.yml` | every 15 min, started by Worker `radar-cron` | `REGION=<r> python cloud.py radar` for each region: radar/satellite frames, accumulation overlays, alerts, air quality (`airquality.py`), fires (`fires.py`), WSDOT road conditions (`roads.py`, pnw), `<r>/frames.js` |
+| `capture.yml` | every 15 min, started by Worker `radar-cron` | `python west.py` (radar of the whole West, below), then `REGION=<r> python cloud.py radar` for each region: radar/satellite frames, accumulation overlays, alerts, air quality (`airquality.py`), fires (`fires.py`), WSDOT road conditions (`roads.py`, pnw), `<r>/frames.js` |
 | `hourly.yml` | minute 4 each hour, started by `radar-cron`; one job per region | `python cloud.py hourly`: snotel, stations, rivers, forecast, MRMS (Pass 2; Pass 1, then radar-only, when Pass 2 is 2 h behind), freezing level, smoke forecast (`smoke.py`, only when a new HRRR run is posted), SNODAS, webcams, avalanche, basins |
 | `rivers.yml` | 15:30 UTC daily | `python rivers/run_rivers.py` → `rivers/<key>/`, `rivers/index.js` |
 | `tests.yml` | every push/PR | `python -m pytest tests/ -v` |
@@ -104,7 +104,7 @@ npx wrangler deploy      # Worker "radar": ./web plus site_worker.js; Node must 
 ## map.html conventions
 - Data comes in by `<script>` tags with a `?t=` cache-buster (the bucket has no CORS header). Globals:
   `RADAR_DATA`, `STATIONS`, `SNOTEL`, `SNOTEL_WY`, `SNOTEL_WYSTATS`, `BASINS`, `RIVERS`, `MRMS`, `SNODAS`, `FORECAST`, `FREEZING`, `ALERTS`,
-  `AVALANCHE`, `WEBCAMS`, `AIRQ`, `FIRES`, `PERIMS`, `SMOKE`, `ROADS`, `VALUES`.
+  `AVALANCHE`, `WEBCAMS`, `AIRQ`, `FIRES`, `PERIMS`, `SMOKE`, `ROADS`, `VALUES`, `RADAR_WEST`.
 - Panel: groups are `.sec.grp`; a layer is a `label.opt` checkbox followed by a `.subwrap data-for=<id>`
   that opens only while it is on. The group badge counts `.body > .opt > input:checked`, so sub-controls
   must not sit directly in an `.opt` under `.body`.
@@ -166,6 +166,17 @@ npx wrangler deploy      # Worker "radar": ./web plus site_worker.js; Node must 
   day earlier than NRCS's plots and reports do. Writes `data/snotel_wy.js` (tenths of an inch) and `data/snotel_wystats.js`
   (hundredths, day-to-day differences; ~1.7 MB for pnw, ~350 KB compressed), state `snotel_wy_cache.json`. The page loads
   both only with the layer on (`loadSnWy`, `snPlot`); missing days stay gaps.
+- Radar of the whole West (`west.py`, 2026-12-24, first step of the 15-minute job; `region.WEST`): each region still makes its own
+  5x5-tile frames at 512 px per tile (`cref.py`); `west.py` adds one shared picture per scan for `pnw`, `sierra`, `utco`, `imw`
+  (not `ne`): zoom-7 tiles x 17-27, y 40-52 (132.19-101.25 W, 29.54-55.78 N) at 256 px per tile, about the source's 0.01 degrees.
+  The page (`radarWide` in `map.html`) draws it with the region's window cut out, loads it only while the view reaches past that
+  window, and matches scans by exact epoch time (`west/` names are UTC, region names local). R2 `west/`: `frames/radar`,
+  `frames/dbz`, `frames/accum/sum12h|sum24h.webp`, `frames.js` (`window.RADAR_WEST`), pruned at 30 h; missing scans of the last
+  24 h are refilled 24 a run. The page uses the shared 12/24 h sum once it holds 90 % as many scans as the region's own and is under
+  an hour behind it. MRMS ends at 130 W and 55 N and has no coverage far offshore; no RainViewer fallback outside the region windows. The
+  regions skip a scan newer than the shared picture's newest (`cref.west_newest`), so a frame never lacks its surroundings.
+  Rain totals (`accum`), click-anywhere values and every other layer stay on the region window; a click outside it says so and
+  links to the region that holds the spot. About 670 Class A operations a day. Check without uploading: `python west.py <folder>`.
 - Air quality (`airquality.py`, 15-minute job): permanent monitors show AirNow's `PM25_AQI` unchanged (AirNow
   guidelines); only temporary monitors (USFS AirFire export) get AQI from `aqi_from_pm25` (EPA 2024 breakpoints).
   Never take times from `AirNowWildfire.csv` (its rows carry the file's hour; values are 1-3 h older). State:
@@ -298,3 +309,4 @@ npx wrangler deploy      # Worker "radar": ./web plus site_worker.js; Node must 
   `docs/superpowers/specs/2026-10-13-currents-flow-layer-design.md`.
 - 2026-10-15: Swell forecast (Coastal group): GFS-Wave offshore swell partitions to 7 days, NWPS nearshore swell, buoy forecast charts, 29 surf beaches; spec `docs/superpowers/specs/2026-10-15-swell-forecast-design.md`.
 - 2026-12-24: Road conditions layer under SNOTEL (`roads.py`, WSDOT passes, road reports, closures, incidents).
+- 2026-12-24: Radar loop and 12/24 h radar sums cover the whole West from any western region (`west.py`).

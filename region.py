@@ -62,6 +62,14 @@ REGIONS = {
     },
 }
 
+# One radar picture of the whole West, shared by every region listed here (west.py makes it, the map draws it outside
+# the region's own window). Zoom-7 tiles, both ends included, like "tiles" above: 132.19-101.25 W, 29.54-55.78 N.
+# MRMS itself stops at 130 W and 55 N, so the outer strip on those two sides is always empty.
+WEST = {"tiles": (17, 27, 40, 52), "prefix": "west/", "regions": ("pnw", "sierra", "utco", "imw")}
+# time zone of each region's labels; must match the TZ of its step in capture.yml (tests/test_west.py checks)
+TZ = {"pnw": "America/Los_Angeles", "sierra": "America/Los_Angeles", "utco": "America/Denver", "imw": "America/Denver",
+      "ne": "America/New_York"}
+
 KEY = os.environ.get("REGION", "pnw").lower()
 if KEY not in REGIONS:
     raise SystemExit("unknown REGION %r; choose one of %s" % (KEY, ", ".join(REGIONS)))
@@ -95,6 +103,12 @@ def bounds():
     """Leaflet-style [[S, W], [N, E]]"""
     lat0, lat1, lon0, lon1 = bbox()
     return [[lat0, lon0], [lat1, lon1]]
+
+
+def tiles_bounds(tiles):
+    """Leaflet-style [[S, W], [N, E]] of a (x0, x1, y0, y1) tile window, ends included"""
+    x0, x1, y0, y1 = tiles
+    return [[tile_lat(y1 + 1), tile_lon(x0)], [tile_lat(y0), tile_lon(x1 + 1)]]
 
 
 def region_dir():

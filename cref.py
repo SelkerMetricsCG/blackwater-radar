@@ -36,6 +36,8 @@ PRODUCT = "CONUS/MergedReflectivityQCComposite_00.50"
 STEP_MIN = 10          # keep one scan per 10 minutes (files arrive every 2)
 BACKFILL_H = 3         # how far back a normal cycle looks for missing scans
 MAX_NEW = 24           # cap per run so a cycle never balloons
+NEWEST_FILE = os.path.join(CACHE, "west_newest.txt")     # west.py: newest scan (UTC epoch s) in the shared picture
+NEWEST_MAX_AGE_S = 20 * 60                               # ignore it after that (a file left by an earlier run)
 CACHE_KEEP_H = 4       # decoded CONUS grids older than this are removed
 DISPLAY_PX = 512       # per zoom-7 tile, matches the old frames (5 tiles -> 2560 px)
 DBZ_PX = 256
@@ -43,7 +45,6 @@ UA = "RadarTracker/1.0 (weather map; radar.blackwaterlabs.org)"
 KEY_RE = re.compile(r"MRMS_MergedReflectivityQCComposite_00\.50_(\d{8})-(\d{6})\.grib2\.gz$")
 
 _Z, X0, X1, Y0, Y1 = region.window()
-NT = X1 - X0 + 1
 
 
 def fetch(url, timeout=60, tries=3):
@@ -137,13 +138,15 @@ def prune_cache():
             pass
 
 
-def crop(grid, geo, px):
-    """Nearest-neighbour resample of the lat/lon grid onto this region's Web Mercator window."""
+def crop(grid, geo, px, tiles=None):
+    """Nearest-neighbour resample of the lat/lon grid onto a Web Mercator tile window (x0, x1, y0, y1), ends included;
+    this region's window by default."""
     lat0, lon0, dlat, dlon = geo
-    h = w = NT * px
-    ys = Y0 + (np.arange(h) + 0.5) / px
+    x0, x1, y0, y1 = tiles or (X0, X1, Y0, Y1)
+    h, w = (y1 - y0 + 1) * px, (x1 - x0 + 1) * px
+    ys = y0 + (np.arange(h) + 0.5) / px
     lat = np.degrees(np.arctan(np.sinh(np.pi - 2.0 * np.pi * ys / 2 ** region.Z)))
-    lon = (X0 + (np.arange(w) + 0.5) / px) / 2 ** region.Z * 360.0 - 180.0
+    lon = (x0 + (np.arange(w) + 0.5) / px) / 2 ** region.Z * 360.0 - 180.0
     ri = np.rint((lat0 - lat) / dlat).astype(np.int64)
     ci = np.rint((lon - lon0) / dlon).astype(np.int64)
     rok = (ri >= 0) & (ri < grid.shape[0])
@@ -192,6 +195,17 @@ def local_tag(t):
     return "r" + dt.datetime.fromtimestamp(t.timestamp()).strftime("%Y%m%d_%H%M")
 
 
+def west_newest(now=None):
+    """Newest scan (UTC epoch s) west.py put in the shared western picture during this job, or None."""
+    try:
+        if (now or time.time()) - os.path.getmtime(NEWEST_FILE) > NEWEST_MAX_AGE_S:
+            return None
+        with open(NEWEST_FILE, encoding="utf-8") as f:
+            return int(f.read())
+    except (OSError, ValueError):
+        return None
+
+
 def capture(log, hours=BACKFILL_H):
     """Write every missing scan from the last `hours`. Returns the new local-time tags (oldest first)."""
     os.makedirs(RADAR_DIR, exist_ok=True)
@@ -199,6 +213,11 @@ def capture(log, hours=BACKFILL_H):
     scans = list_scans(hours)
     if not scans:
         raise RuntimeError("no MRMS composite scans listed for the last %s h" % hours)
+    # a western region waits for the shared picture: a scan that landed on S3 after west.py ran would show radar inside
+    # the region and nothing around it until the next run
+    cap = west_newest() if region.KEY in region.WEST["regions"] else None
+    if cap:
+        scans = [(t, k) for t, k in scans if t.timestamp() <= cap]
     todo = [(t, k) for t, k in scans if not os.path.exists(os.path.join(DBZ_DIR, local_tag(t) + ".png"))]
     todo = todo[-MAX_NEW:]
     new, failed = [], 0

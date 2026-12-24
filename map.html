@@ -166,6 +166,7 @@
       <div class="sub"><span class="muted">opacity</span><input type="range" id="radarOpacity" min="0.2" max="1" step="0.05" value="0.6"></div>
       <div class="sub" id="radSumChips"><button type="button" class="chip" data-sum="sum24h">Aggregated 24 hour radar</button><button type="button" class="chip" data-sum="sum12h">Aggregated 12 hour radar</button></div>
       <div class="sub" id="radSumInfo" style="display:none"></div>
+      <div class="note" id="wideNote" style="display:none">zoom or pan out for radar across the West; it ends at 130° W and 55° N, where NOAA's mosaic stops</div>
     </div>
 
     <label class="opt"><input type="checkbox" id="lyStations"> Weather stations</label>
@@ -673,6 +674,7 @@
     if (map.hasLayer(satOv)) { const sf = nearestSat(frames[i].t); if (sf) satOv.setUrl(BASE + sf.file); }
     $('slider').value = i;
     $('label').textContent = frames[i].label + (i === frames.length - 1 ? '  (latest)' : '');
+    syncWide();
     preload(frames[i + 1]); preload(frames[i + 2]);
   }
   function tick() { timer = setTimeout(() => { show(i + 1); tick(); }, i === frames.length - 1 ? 1600 : +$('speed').value); }
@@ -686,7 +688,7 @@
   $('last').onclick = () => { pause(); show(frames.length - 1); };
   $('slider').oninput = () => { pause(); show(+$('slider').value); };
   $('span').onchange = () => { pause(); loadFrames(false); show(frames.length - 1); };
-  $('radarOpacity').oninput = e => { radar.setOpacity(+e.target.value); radSumOv.setOpacity(+e.target.value); };
+  $('radarOpacity').oninput = e => { radar.setOpacity(+e.target.value); radarWide.setOpacity(+e.target.value); radSumOv.setOpacity(+e.target.value); };
   $('satOpacity').oninput = e => satOv.setOpacity(+e.target.value);
   // the timeline bar only exists while a loop is on
   function syncBar() {
@@ -703,15 +705,75 @@
   const radSumOv = L.imageOverlay('', bounds(), { opacity: +$('radarOpacity').value, interactive: false, zIndex: 400 });
   let radSum = '';
   function showRadSum() {
-    const a = (data.radar_sum || []).find(x => x.key === radSum), on = $('lyRadar').checked, info = $('radSumInfo');
+    const own = (data.radar_sum || []).find(x => x.key === radSum), rl = data.radar || [];
+    const ws = wide && pickWideSum(own, (wide.radar_sum || []).find(x => x.key === radSum), rl.length ? rl[rl.length - 1].t : 0);
+    const a = ws ? Object.assign({}, ws, { start: wideTime(ws.start_t), end: wideTime(ws.end_t) }) : own;
+    const on = $('lyRadar').checked, info = $('radSumInfo');
     document.querySelectorAll('#radSumChips .chip').forEach(b => b.classList.toggle('on', b.dataset.sum === radSum));
-    if (a && on) { radSumOv.setUrl(BASE + a.file); if (!map.hasLayer(radSumOv)) radSumOv.addTo(map); if (map.hasLayer(radar)) map.removeLayer(radar); pause(); }
+    if (a && on) { radSumOv.setBounds(ws ? L.latLngBounds(wide.bounds) : bounds()); radSumOv.setUrl((ws ? WBASE : BASE) + a.file); if (!map.hasLayer(radSumOv)) radSumOv.addTo(map); if (map.hasLayer(radar)) map.removeLayer(radar); pause(); }
     else { if (map.hasLayer(radSumOv)) map.removeLayer(radSumOv); if (on && !map.hasLayer(radar)) radar.addTo(map); }
+    crispSum(); syncWide();
     info.style.display = radSum ? 'block' : 'none';
     info.innerHTML = !radSum ? '' : !a ? '<div class="muted">not available yet</div>' :
       '<div class="muted">' + a.start + ' – ' + a.end + ' · ' + a.scans + ' scans added</div>' +
       legendHtml((data.sum_legend || []).map(l => [l.min, l.color]), v => v.toLocaleString()) +
       '<div class="note" style="margin-top:18px">radar intensity (dBZ) added up over every scan, per pixel · not a rainfall amount · the loop is hidden while this is on</div>';
+  }
+  // ---------- radar of the whole West around this region's window (west.py; the four western regions) ----------
+  // One picture per scan, shared by the regions, drawn under the loop with this region's window cut out of it and
+  // loaded only while the view reaches past that window. Scans are matched to the region's frames by exact time; a
+  // frame with no match shows the region alone, never another scan's picture.
+  // BEGIN radarWide (tests/test_map_radar_wide.py runs this block under node)
+  const mercY = lat => (1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2;
+  // CSS clip-path that leaves out the inner [[S, W], [N, E]] box of a picture covering the outer one
+  function wideClip(outer, inner) {
+    const top = mercY(outer[1][0]), h = mercY(outer[0][0]) - top, w = outer[1][1] - outer[0][1];
+    const pc = v => +(v * 100).toFixed(4) + '%';
+    const l = pc((inner[0][1] - outer[0][1]) / w), r = pc((inner[1][1] - outer[0][1]) / w);
+    const t = pc((mercY(inner[1][0]) - top) / h), b = pc((mercY(inner[0][0]) - top) / h);
+    return 'polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, ' + [l + ' ' + t, r + ' ' + t, r + ' ' + b, l + ' ' + b, l + ' ' + t].join(', ') + ')';
+  }
+  // the shared 12/24 h sum, once it holds (nearly) as many scans as the region's own and is not over an hour behind it
+  function pickWideSum(own, w, latestT) {
+    return w && (!own || w.scans >= 0.9 * own.scans) && latestT - w.end_t <= 3600 ? w : null;
+  }
+  // the region whose home view is nearest among those whose window holds the point (not the current one), or null
+  function regionAt(regions, current, lat, lng) {
+    const d = r => Math.hypot(r.home[0] - lat, (r.home[1] - lng) * Math.cos(lat * Math.PI / 180));
+    return Object.keys(regions).filter(k => { const b = regions[k].bounds; return k !== current && lat >= b[0][0] && lat <= b[1][0] && lng >= b[0][1] && lng <= b[1][1]; })
+      .sort((a, b) => d(regions[a]) - d(regions[b]))[0] || null;
+  }
+  // END radarWide
+  const WBASE = REG.wide ? BASE.replace(/[a-z]+\/$/, REG.wide.dir) : '';
+  let wide = null;            // window.RADAR_WEST once loaded
+  const radarWide = L.imageOverlay('', REG.wide ? REG.wide.bounds : bounds(), { opacity: +$('radarOpacity').value, interactive: false, zIndex: 399 });
+  radarWide.on('add', () => { radarWide.getElement().style.clipPath = wideClip(wide.bounds, data.bounds); });
+  const wideTime = t => new Date(t * 1000).toLocaleString('en-US', { timeZone: REG.wide.tz, weekday: 'short', hour: '2-digit', minute: '2-digit' }).replace(',', '');
+  const wideCache = {};
+  function wideOf(f) { return f && wide.radar.find(x => x.t === f.t); }
+  function syncWide() {
+    if (!wide) return;
+    const f = $('lyRadar').checked && !radSum && !bounds().contains(map.getBounds()) ? wideOf(frames[i]) : null;
+    if (!f) { if (map.hasLayer(radarWide)) map.removeLayer(radarWide); return; }
+    frames.forEach(x => { const w = wideOf(x); if (w && !wideCache[w.file]) { const im = new Image(); im.src = WBASE + w.file; wideCache[w.file] = im; } });
+    if (radarWide._url !== WBASE + f.file) radarWide.setUrl(WBASE + f.file);
+    if (!map.hasLayer(radarWide)) radarWide.addTo(map);
+  }
+  function loadWide() {
+    if (!REG.wide) return;
+    const s = document.createElement('script'); s.src = WBASE + 'frames.js?t=' + Date.now();
+    s.onload = () => { s.remove(); wide = window.RADAR_WEST || wide; if (!wide) return; $('wideNote').style.display = 'block'; syncWide(); if (radSum) showRadSum(); };
+    s.onerror = () => s.remove(); document.body.appendChild(s);
+  }
+  // the shared sum comes at 256 px per tile: keep its cells crisp when enlarged, as the region's doubled image does
+  function crispSum() { const el = radSumOv.getElement(); if (el) el.style.imageRendering = map.getZoom() > 7 ? 'pixelated' : ''; }
+  map.on('moveend', syncWide); map.on('zoomend', crispSum);
+  // a click past the region's window, where only the radar is drawn: say so, and offer the region that has the rest
+  function clickOutside(ll) {
+    if (!wide || !$('lyRadar').checked || !L.latLngBounds(wide.bounds).contains(ll)) return;
+    const k = regionAt(window.REGIONS || {}, window.REGION, ll.lat, ll.lng);
+    const go = k ? '<a href="?r=' + k + '&at=' + ll.lat.toFixed(3) + ',' + ll.lng.toFixed(3) + ',' + Math.max(7, map.getZoom()) + '">Open ' + window.REGIONS[k].name.replace(/&/g, '&amp;') + ' here</a> for rain totals, stations and forecasts.' : 'No region of this map covers this spot.';
+    L.popup({ maxWidth: 280 }).setLatLng(ll).setContent('<div style="font:13px system-ui"><b>' + ll.lat.toFixed(4) + ', ' + ll.lng.toFixed(4) + '</b><div>Outside the ' + REG.name.replace(/&/g, '&amp;') + ' window: only the radar is drawn here. ' + go + '</div></div>').openOn(map);
   }
   function setRadSum(k) { radSum = ['sum12h', 'sum24h'].includes(k) ? k : ''; showRadSum(); }
   document.querySelectorAll('#radSumChips .chip').forEach(b => { b.onclick = () => setRadSum(radSum === b.dataset.sum ? '' : b.dataset.sum); });
@@ -3491,7 +3553,7 @@ void main() {
   });
 
   map.on('click', async e => {
-    if (!bounds().contains(e.latlng)) return;
+    if (!bounds().contains(e.latlng)) { clickOutside(e.latlng); return; }
     const ll = e.latlng, w = stWin;
     const pop = L.popup({ maxWidth: 340, minWidth: 260 }).setLatLng(ll).setContent('<div class="pt" style="font:13px system-ui">loading…</div>').openOn(map);
     const sec = [];
@@ -3627,6 +3689,7 @@ void main() {
   // ---------- refresh ----------
   function applyData() { [radar, radSumOv, satOv, accum, fcst, fzBands, snodasOv, aqOv, smokeOv].forEach(l => l.setBounds(bounds())); if ($('lyAccum').checked) { renderAccumUI(); showAccum(); } loadFrames(true); showRadSum(); }
   function refresh() {
+    loadWide();
     loadScript('frames.js', () => { const wasPlaying = !!timer; pause(); data = window.RADAR_DATA || data; applyData(); if (wasPlaying) play(); });
   }
   setInterval(refresh, 5 * 60 * 1000);
@@ -3655,6 +3718,7 @@ void main() {
 
   // ---------- go ----------
   radar.addTo(map);
+  loadWide();
   applyData();          // opens on the latest scan; press Play to run the loop from the oldest
   // ---------- "make this my default": remember the current view and every control on this device ----------
   // BEGIN migrateDefault (tests/test_map_defaults.py runs this block under node)
