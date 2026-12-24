@@ -72,6 +72,7 @@
   .chip { display:inline-block; background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:3px 10px; font:inherit; font-size:12px; cursor:pointer; line-height:1.4; }
   .chip.on { background:var(--accent); border-color:var(--accent); }
   .chip:hover { border-color:#5b7fd0; }
+  .hoverpeek, .hoverpeek * { pointer-events:none !important; }   /* a hover card: clicks go to the marker under it */
   .legend { display:flex; gap:2px; margin-top:6px; width:100%; }
   .legend div { flex:1; height:10px; position:relative; }
   .legend div span { position:absolute; top:12px; left:0; font-size:10px; color:var(--muted); }
@@ -610,15 +611,57 @@
     cb.addEventListener('change', sync); sync();
   });
   document.querySelectorAll('.opt select').forEach(s => s.addEventListener('click', e => e.stopPropagation()));
-  // station markers open their popup on hover, but only once the pointer has rested on the marker for
-  // HOVER_MS, so sweeping the mouse across the map doesn't pop every station on the way. A click or tap
-  // still opens at once (Leaflet's own bindPopup click).
-  const HOVER_MS = 350;
+  // station markers show their popup as a passing "hover card" once the pointer has rested on the marker for
+  // HOVER_MS; moving the mouse more than HOVER_SLACK px closes it again. A click or tap pins it (or opens it
+  // at once), and no hover card replaces an open popup. Call after bindPopup.
+  const HOVER_MS = 350, HOVER_SLACK = 4;
   function hoverPopup(m) {
-    let t = null;
+    let t = null, x = 0, y = 0, peek = false;
     const stop = () => { clearTimeout(t); t = null; };
-    m.on('mouseover', () => { stop(); t = setTimeout(() => { t = null; if (m._map && !m.isPopupOpen()) m.openPopup(); }, HOVER_MS); });
-    m.on('mouseout click remove', stop);
+    const moved = e => { if (Math.hypot(e.clientX - x, e.clientY - y) > HOVER_SLACK) m.closePopup(); };
+    const left = e => { if (!e.relatedTarget) m.closePopup(); };      // pointer left the window
+    // ends the hover-card state, whether the card is closing or being pinned
+    const endPeek = () => {
+      if (!peek) return;
+      peek = false;
+      document.removeEventListener('mousemove', moved, true);
+      document.removeEventListener('mouseout', left);
+      const p = m.getPopup();
+      delete p.options.autoPan; delete p.options.closeOnClick;
+      if (p.getElement()) p.getElement().classList.remove('hoverpeek');
+    };
+    const show = () => {
+      t = null;
+      if (!m._map || (map._popup && map._popup.isOpen())) return;
+      const p = m.getPopup();
+      p.options.autoPan = false;           // the map must not slide out from under a resting pointer
+      p.options.closeOnClick = false;      // or the click that pins it would close it first
+      m.openPopup();
+      if (!m.isPopupOpen()) return;
+      peek = true;
+      p.getElement().classList.add('hoverpeek');
+      document.addEventListener('mousemove', moved, true);
+      document.addEventListener('mouseout', left);
+    };
+    const rest = e => {
+      stop();
+      if (peek || e.originalEvent.buttons) return;
+      x = e.originalEvent.clientX; y = e.originalEvent.clientY;
+      t = setTimeout(show, HOVER_MS);
+    };
+    m.off('click', m._openPopup, m);       // bindPopup's click, called below unless a hover card is being pinned
+    m.on('click', e => {
+      stop();
+      if (!peek) { m._openPopup(e); return; }
+      L.DomEvent.stop(e);
+      const p = m.getPopup();
+      endPeek();
+      map.on('preclick', p.close, p);      // from here it closes on a map click like any clicked popup
+      p._adjustPan();
+    });
+    m.on('mouseover mousemove', rest);
+    m.on('mouseout remove', stop);
+    m.on('popupclose', () => { const p = m.getPopup(); map.off('preclick', p.close, p); endPeek(); });
   }
 
   // (?) next to a layer: hover shows the tip, a click or tap pins it open until the next click elsewhere
