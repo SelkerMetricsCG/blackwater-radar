@@ -134,6 +134,45 @@ the state of open work is in `HANDOFF.md`.
 - Checked: no email address left in the tracked files; the full test suite passes apart from the 3 known local-only failures.
 - Files: the `UA =` line of each module, `HISTORY.md`.
 
+## 2026-12-24: hover card closes when the mouse moves; a click pins it
+- What: on the map, a station's card still appears after the pointer rests on it for 350 ms (`HOVER_MS`), but it now closes
+  as soon as the mouse moves more than 4 px (`HOVER_SLACK`) or leaves the window. Clicking the station pins the card (the same
+  card, no close and reopen); a pinned card closes as before (×, a map click, clicking another station). Applies to every
+  marker that uses `hoverPopup`: weather stations, SNOTEL, road conditions, ski areas, fires, air-quality monitors.
+- Why: Chris, 2026-12-24 10:02: the card should only stay up if you actually click the station.
+- Who decided: Chris asked for the behaviour. Claude, not yet approved by Chris: the 4 px tolerance; no hover card opens
+  while any popup is open (a pinned card or the click-anywhere readout), so hovering never replaces a pinned card; a hover
+  card does not pan the map (near an edge it can be partly off screen until clicked) and ignores the pointer.
+- Checked in the browser on the local build (weather stations, mouse): rest shows the card; an 8 px move closes it; resting
+  again shows it; click pins it and it survives moving away and resting on another station; clicking another station
+  switches; × closes; no console errors. `node --check` and `tests/test_map_*.py` (126 passed) by the Sonnet agent that
+  wrote it. Not checked: fire icons, road lines, SNOTEL, touch (a long press without a tap), the live site.
+- Uses Leaflet internals (`_openPopup`, `_adjustPan`, `map._popup`): recheck if Leaflet 1.9.4 is ever upgraded.
+- Files: `map.html` (`hoverPopup`, `.hoverpeek`), `HISTORY.md`, `HANDOFF.md`.
+
+## 2026-12-24: Avalanche Canada regions in the avalanche layer
+- What: the avalanche checkbox (`lyAvy`, now labelled "Avalanche forecast (US + Canada)" in pnw and imw) also draws the Canadian
+  forecast regions that touch the window: 16 in pnw, 6 in imw. A region's card lists the alpine, treeline and below-treeline ratings
+  for each published day, issue and expiry times, and a credit linked to that forecast. The click readout has the same for the day in
+  force. New module `avcan.py`, called by `avalanche.py`; new Actions secret `AVCAN_API_KEY`.
+- Why: Chris asked for Canadian avalanche forecasts and accepted Avalanche Canada's API terms (v1, 17 Dec 2026). The terms decide
+  the wording, the links, the times, the missing forecast text, and that the snow model never sees the Canadian ratings (they sit in
+  `AVALANCHE.ca`, apart from `features`).
+- Special Public Avalanche Warnings: Chris decided to show them before release. The region's card, tooltip and readout give the
+  warning's published title ("SPAW In Effect") in red, linked to avalanche.ca/spaw, also when the forecast has expired; the map colour
+  does not change. The API sends no start or end time with it (avalanche.ca says through Dec 28). Claude's calls, not yet approved:
+  a copy over 2 h old adds the time it was fetched; type `info` notices (closures) are left out.
+- Checked: five regions (Coquihalla, Akamina/Lizard, Glacier, Waterton, Kananaskis) agree with their avalanche.ca pages on every
+  rating, day and time. The day rule agrees with the API's own map metadata for all 24 regions at five times.
+  Not checked: the page in a browser; off-season answers of the API (none in December); a run on Actions with the secret.
+- Judgment calls by Claude, not yet approved by Chris: the map colour uses the first day whose end time is still ahead; an expired
+  forecast hides its ratings; a failed fetch shows "not available" for that hour, with no carry-over from the last run; No Rating and
+  Early Season are grey (avalanche.ca colours Early Season blue); extreme uses avalanche.ca's colour because no US zone was extreme;
+  the credit says "Kananaskis" because the API's owner field does (avalanche.ca writes "Kananaskis Mountain Rescue Program"); times are
+  in the forecast's own time zone; the label no longer names NWAC in pnw.
+- Files: `avcan.py`, `avalanche.py`, `region.py`, `build_web.py`, `.github/workflows/hourly.yml`, `map.html`, `terms.html`,
+  `tests/test_avcan.py`, `tests/test_map_avcan.py`, `tests/fixtures/avcan_2026-12-24.json`, `CLAUDE.md`, `HISTORY.md`.
+
 ## 2026-12-24: radar covers the whole West from every western region (built, not released)
 - What: a shared radar picture of the West (`west.py`, first step of `capture.yml`, R2 prefix `west/`), zoom-7 tiles
   x 17-27, y 40-52 (132.19-101.25 W, 29.54-55.78 N), 256 px per tile, drawn by the page around each western region's

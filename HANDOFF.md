@@ -5,17 +5,30 @@ Pushes and deploys: Chris runs them from Run-button blocks (format in `../CLAUDE
 
 ## 15. Start here: 2026-12-24 session (hover delay, aggregated radar, pins, WSDOT roads, SNOTEL mini plot)
 - LIVE and checked: hover delay (`b1e8aed`), aggregated 12/24 h radar (`be98a21`), pins (`403605f`). Details in `HISTORY.md`.
-- PUSHED 09:25, page NOT yet deployed: WSDOT road conditions layer (`roads.py`, `f8354c9`) and the SNOTEL popup mini
-  plot (`snotel_wy.py`, `4f46f82`), both built by Opus agents and merged (`c1a54c0`). 561 tests pass.
-- Next: (1) once `pnw/data/roads.js` is on R2 (15-minute job), look at the layer in the local page (`build_web.py`,
-  preview `radar-web`) and compare a few passes with WSDOT; (2) once `pnw/data/snotel_wy.js` and `snotel_wystats.js`
-  are on R2 (hourly job; the history fills over about 5 hourly runs for pnw), check the SNOTEL card's plot on hover and
-  on a phone-width window; (3) then `npx --yes wrangler deploy` and diff the live page.
+- LIVE 09:35 and checked on real data: WSDOT road conditions layer (`roads.py`, `f8354c9`). User-Agent without an
+  email in 17 modules (`277f61f`); the 09:32 run pulled radar, alerts, stations and roads normally.
+- DEPLOYED 09:35 but NOT yet seen with data: SNOTEL popup mini plot (`snotel_wy.py`, `4f46f82`). Next: once
+  `pnw/data/snotel_wy.js` and `snotel_wystats.js` are on R2 (hourly job from 10:04; history fills over about 5 hourly
+  runs), check the card's plot on hover, a card opened while the files load, and a phone-width window. No redeploy needed.
+- Avalanche Canada zones in the avalanche layer (Chris asked 09:27): NOT built. An Opus agent stopped at the terms
+  check (API terms are behind a sign-in). Since then Chris set the Actions secret `AVCAN_API_KEY` (09:38) and says the
+  use is personal. Still needed from Chris before building: the API terms text (redisplay on a public map, credit,
+  request limits, Parks Canada coverage), and a gitignored `radar/avcan.env` for local tests (add it to `.gitignore`
+  first; never print it). Agent's findings for the build: keyless endpoints `api.avalanche.ca/forecasts/en/areas`,
+  `/products`, `/metadata` return all 24 regions in one answer each (the keyed API may differ); join on `area.id`;
+  take today's bands from `products` `report.dangerRatings`, not the first `metadata` icon; 16 regions touch pnw, 6 imw;
+  `snow/archive.py` (line ~169) and `snow/avyproducts.py` read `avalanche.js`, so Canadian zones need their own key or
+  a filter there; the click readout in `map.html` also reads `AVALANCHE.features`; the label is `REG.avy + ' avalanche
+  forecast'` from `region.py`.
+- NWAC recent observations as pins (Chris asked 09:35): `snow/observations.py` exists but runs only with an approved
+  `NAC_OBS_ORIGIN`; waiting on Chris to say whether NWAC answered the 2026-09-28 access request.
 - Open for Chris: optional WSDOT access code (free, needs his email; Actions secret `WSDOT_ACCESS_CODE`) adds pass
   temperature and report time, without it pass reports carry no time and can be days old; the judgment calls listed
   "not yet approved" in the 2026-12-24 `HISTORY.md` entries; `snotel_wystats.js` is ~1.7 MB (~350 KB compressed) per
   region, loaded when the SNOTEL layer is on; his Gmail address is in the User-Agent of `capture.py`, `alerts.py` and
   `stations.py` (conflicts with the no-personal-data rule; the privacy hook refuses shell commands that name those files).
+- COMMITTED, NOT pushed or deployed: hover card closes on mouse move, a click pins it (`map.html` `hoverPopup`; details and
+  what was not checked in `HISTORY.md`). `web/index.html` is already rebuilt with it. Next: Chris's OK, push, deploy, check live.
 - Agent worktrees still on disk: `.claude/worktrees/agent-a62c825cd45920185`, `agent-a847408390b66be66` (branches merged).
 
 ## 14. Shared links and "Share this map" (2026-12-01)

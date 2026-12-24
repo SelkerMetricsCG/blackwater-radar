@@ -72,6 +72,7 @@
   .chip { display:inline-block; background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:3px 10px; font:inherit; font-size:12px; cursor:pointer; line-height:1.4; }
   .chip.on { background:var(--accent); border-color:var(--accent); }
   .chip:hover { border-color:#5b7fd0; }
+  .hoverpeek, .hoverpeek * { pointer-events:none !important; }   /* a hover card: clicks go to the marker under it */
   .legend { display:flex; gap:2px; margin-top:6px; width:100%; }
   .legend div { flex:1; height:10px; position:relative; }
   .legend div span { position:absolute; top:12px; left:0; font-size:10px; color:var(--muted); }
@@ -611,15 +612,57 @@
     cb.addEventListener('change', sync); sync();
   });
   document.querySelectorAll('.opt select').forEach(s => s.addEventListener('click', e => e.stopPropagation()));
-  // station markers open their popup on hover, but only once the pointer has rested on the marker for
-  // HOVER_MS, so sweeping the mouse across the map doesn't pop every station on the way. A click or tap
-  // still opens at once (Leaflet's own bindPopup click).
-  const HOVER_MS = 350;
+  // station markers show their popup as a passing "hover card" once the pointer has rested on the marker for
+  // HOVER_MS; moving the mouse more than HOVER_SLACK px closes it again. A click or tap pins it (or opens it
+  // at once), and no hover card replaces an open popup. Call after bindPopup.
+  const HOVER_MS = 350, HOVER_SLACK = 4;
   function hoverPopup(m) {
-    let t = null;
+    let t = null, x = 0, y = 0, peek = false;
     const stop = () => { clearTimeout(t); t = null; };
-    m.on('mouseover', () => { stop(); t = setTimeout(() => { t = null; if (m._map && !m.isPopupOpen()) m.openPopup(); }, HOVER_MS); });
-    m.on('mouseout click remove', stop);
+    const moved = e => { if (Math.hypot(e.clientX - x, e.clientY - y) > HOVER_SLACK) m.closePopup(); };
+    const left = e => { if (!e.relatedTarget) m.closePopup(); };      // pointer left the window
+    // ends the hover-card state, whether the card is closing or being pinned
+    const endPeek = () => {
+      if (!peek) return;
+      peek = false;
+      document.removeEventListener('mousemove', moved, true);
+      document.removeEventListener('mouseout', left);
+      const p = m.getPopup();
+      delete p.options.autoPan; delete p.options.closeOnClick;
+      if (p.getElement()) p.getElement().classList.remove('hoverpeek');
+    };
+    const show = () => {
+      t = null;
+      if (!m._map || (map._popup && map._popup.isOpen())) return;
+      const p = m.getPopup();
+      p.options.autoPan = false;           // the map must not slide out from under a resting pointer
+      p.options.closeOnClick = false;      // or the click that pins it would close it first
+      m.openPopup();
+      if (!m.isPopupOpen()) return;
+      peek = true;
+      p.getElement().classList.add('hoverpeek');
+      document.addEventListener('mousemove', moved, true);
+      document.addEventListener('mouseout', left);
+    };
+    const rest = e => {
+      stop();
+      if (peek || e.originalEvent.buttons) return;
+      x = e.originalEvent.clientX; y = e.originalEvent.clientY;
+      t = setTimeout(show, HOVER_MS);
+    };
+    m.off('click', m._openPopup, m);       // bindPopup's click, called below unless a hover card is being pinned
+    m.on('click', e => {
+      stop();
+      if (!peek) { m._openPopup(e); return; }
+      L.DomEvent.stop(e);
+      const p = m.getPopup();
+      endPeek();
+      map.on('preclick', p.close, p);      // from here it closes on a map click like any clicked popup
+      p._adjustPan();
+    });
+    m.on('mouseover mousemove', rest);
+    m.on('mouseout remove', stop);
+    m.on('popupclose', () => { const p = m.getPopup(); map.off('preclick', p.close, p); endPeek(); });
   }
 
   // (?) next to a layer: hover shows the tip, a click or tap pins it open until the next click elsewhere
@@ -2564,8 +2607,103 @@
   $('lySki').onchange = e => { if (e.target.checked) { skiLayer.addTo(map); if (!skiData) loadSki(); else renderSki(); } else map.removeLayer(skiLayer); };
   setInterval(() => { if (map.hasLayer(skiLayer)) loadSki(); }, 15 * 60 * 1000);
 
-  // ---------- avalanche forecast (every center in the window, via avalanche.org) ----------
-  if (REG.avy) $('avyTitle').textContent = REG.avy + ' avalanche forecast';
+  // ---------- avalanche forecast (every center in the window, via avalanche.org; Canadian regions via Avalanche Canada) ----------
+  // BEGIN avcan (tests/test_map_avcan.py runs this block under node)
+  // Avalanche Canada's terms: names, ratings and times as published, the issuing agency credited with a link to that
+  // region's forecast, issue and expiry times shown, nothing expired shown as current, no forecast text.
+  const AVCAN_MAP = 'https://avalanche.ca/map';
+  const AVCAN_SCALE = ['low', 'moderate', 'considerable', 'high', 'extreme'];
+  const AVCAN_COLORS = { low: '#55b64f', moderate: '#f4e500', considerable: '#ff9933', high: '#e32321', extreme: '#231f20' };   // 1-4 as avalanche.org sends for US zones; extreme from avalanche.ca's legend
+  const avcanEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const avcanColor = v => AVCAN_COLORS[v] || '#888888';
+  function avcanFmt(iso, tz, opt) {
+    const o = Object.assign({ month: 'short', day: 'numeric' }, opt);
+    try { return new Date(iso).toLocaleString('en-US', Object.assign({ timeZone: tz || undefined }, o)); } catch (e) { return new Date(iso).toLocaleString('en-US', o); }
+  }
+  const avcanTime = (p, iso) => avcanFmt(iso, p.tz, { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+  const avcanDayName = (p, d) => d.day + ', ' + avcanFmt(d.end, p.tz);
+  function avcanState(p, now) { return !p.issued ? 'none' : now >= Date.parse(p.expires) ? 'expired' : 'current'; }
+  // the day in force: a day's published time is when it ends, so the first one still ahead (the rule in the API's own map metadata)
+  function avcanDay(p, now) { return avcanState(p, now) === 'current' ? p.days.findIndex(d => now < Date.parse(d.end)) : -1; }
+  // that day's highest band as [value, text]; bands off the danger scale (No Rating, Early Season) only count when all are
+  function avcanTop(p, now) {
+    const d = p.days && p.days[avcanDay(p, now)]; if (!d || !d.bands.length) return null;
+    const on = d.bands.filter(b => AVCAN_SCALE.includes(b[1])).sort((a, b) => AVCAN_SCALE.indexOf(b[1]) - AVCAN_SCALE.indexOf(a[1]));
+    return on.length ? [on[0][1], on[0][2]] : [d.bands[0][1], [...new Set(d.bands.map(b => b[2]))].join(' / ')];
+  }
+  function avcanStyle(p, now) {
+    const t = avcanTop(p, now), c = avcanColor(t && t[0]);
+    return { color: c, weight: 1.5, fillColor: c, fillOpacity: t && AVCAN_COLORS[t[0]] ? .28 : .10 };
+  }
+  function avcanCredit(p) {
+    return '<a href="' + (/^https:\/\//.test(p.url || '') ? avcanEsc(p.url) : AVCAN_MAP) + '" target="_blank" rel="noopener">Avalanche forecast from ' + avcanEsc(p.owner || 'Avalanche Canada') + ' →</a>';
+  }
+  const AVCAN_NONE = 'No forecast for this region right now. <a href="' + AVCAN_MAP + '" target="_blank" rel="noopener">Avalanche Canada →</a>';
+  const avcanTimes = p => 'issued ' + avcanTime(p, p.issued) + ' · expires ' + avcanTime(p, p.expires);
+  const avcanOld = p => '<b style="color:#dc2626">This forecast expired ' + avcanTime(p, p.expires) + '.</b> Open the link for the current one.<div style="color:#666;font-size:12px">issued ' + avcanTime(p, p.issued) + '</div>';
+  // warnings in force, by their published titles. The API sends no end time today, so a copy over 2 h old says when it was fetched
+  function avcanWarn(p, now, asOf, link) {
+    const old = asOf && now - asOf > 7200e3 ? ' (as of ' + avcanTime(p, asOf) + ')' : '';
+    return (p.warnings || []).filter(w => !w.end || now < Date.parse(w.end)).map(w => {
+      const t = avcanEsc(w.title || 'Special Public Avalanche Warning in effect') + old, u = [w.url, p.url, AVCAN_MAP].find(x => /^https:\/\//.test(x || ''));
+      return link ? '<div style="margin:4px 0"><a href="' + avcanEsc(u) + '" target="_blank" rel="noopener" style="color:#dc2626;font-weight:700">' + t + '</a></div>' : t;
+    });
+  }
+  function avcanTip(p, now, asOf) {
+    const s = avcanState(p, now), t = avcanTop(p, now);
+    return avcanEsc(p.name || 'Avalanche Canada region') + ': ' + (s === 'none' ? 'no forecast' : s === 'expired' ? 'forecast expired' : t ? avcanEsc(t[1]) : 'no rating for today') +
+      avcanWarn(p, now, asOf).map(t => ' · <b style="color:#dc2626">' + t + '</b>').join('');
+  }
+  function avcanCard(p, now, asOf) {
+    const box = h => '<div style="font:13px system-ui;max-width:320px">' + h + '</div>', s = avcanState(p, now), warn = avcanWarn(p, now, asOf, true).join('');
+    if (s === 'none') return box('<b>Avalanche Canada region</b>' + warn + '<div style="margin-top:4px">' + AVCAN_NONE + '</div>');
+    const foot = '<div style="margin-top:6px">' + avcanCredit(p) + '</div>', head = '<b>' + avcanEsc(p.name) + '</b>' + warn;
+    if (s === 'expired') return box(head + '<div style="margin:4px 0">' + avcanOld(p) + '</div>' + foot);
+    const cur = avcanDay(p, now), td = 'padding:3px 5px;border-top:1px solid #ddd;vertical-align:top;';
+    // past days of a several-day forecast stay in the table, dimmed
+    const dim = i => (cur < 0 || i < cur ? 'opacity:.5;' : i === cur ? 'font-weight:600;' : '');
+    const rows = p.days.length ? p.days[0].bands.map((b, r) => '<tr><td style="' + td + 'color:#666;padding-left:0">' + avcanEsc(b[0]) + '</td>' + p.days.map((d, i) => {
+      const x = d.bands[r]; return '<td style="' + td + dim(i) + '">' + (x ? '<span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + avcanColor(x[1]) + ';vertical-align:middle"></span> ' + avcanEsc(x[2]) : '') + '</td>';
+    }).join('') + '</tr>').join('') : '';
+    return box(head + (rows ? '<table style="border-collapse:collapse;font-size:12px;margin:6px 0"><tr><td></td>' + p.days.map((d, i) => '<td style="padding:3px 5px;' + dim(i) + '">' + avcanEsc(avcanDayName(p, d)) + '</td>').join('') + '</tr>' + rows + '</table>' +
+      '<div style="color:#666;font-size:12px">' + (cur < 0 ? 'No rating published for today.' : 'Map colour: highest rating for ' + avcanEsc(avcanDayName(p, p.days[cur])) + ' (until ' + avcanTime(p, p.days[cur].end) + ').') + '</div>'
+      : '<div style="margin:4px 0">No danger ratings in the current forecast.</div>') +
+      '<div style="color:#666;font-size:12px">' + avcanTimes(p) + '</div>' + foot);
+  }
+  function avcanReadout(p, now, asOf) {
+    const s = avcanState(p, now), head = '<div style="margin-top:6px;color:#666">Regional avalanche forecast (Canada)</div>', warn = avcanWarn(p, now, asOf, true).join('');
+    if (s === 'none') return head + warn + '<div>' + AVCAN_NONE + '</div>';
+    const d = p.days[avcanDay(p, now)];
+    return head + '<div>For the region <b>' + avcanEsc(p.name) + '</b>, not this spot</div>' + warn +
+      (s === 'expired' ? '<div>' + avcanOld(p) + '</div>' :
+        '<div>' + (d ? avcanEsc(avcanDayName(p, d)) + ': ' + d.bands.map(b => avcanEsc(b[0]) + ' <b>' + avcanEsc(b[2]) + '</b>').join(' · ') : 'No rating published for today.') + '</div>' +
+        '<div style="color:#666;font-size:12px">' + avcanTimes(p) + '</div>') + '<div>' + avcanCredit(p) + '</div>';
+  }
+  // one credit per issuing agency, for the map's corner and the panel
+  function avcanCredits(ca) {
+    const own = [...new Set(((ca && ca.features) || []).map(f => f.properties.owner || 'Avalanche Canada'))].sort((a, b) => (b === 'Avalanche Canada') - (a === 'Avalanche Canada') || a.localeCompare(b));
+    return own.map(o => '<a href="' + AVCAN_MAP + '" target="_blank" rel="noopener" style="color:#9cf">Avalanche forecast from ' + avcanEsc(o) + '</a>').join(' · ');
+  }
+  function avcanNote(ca) {
+    return '<div class="note">' + (ca && ca.status === 'ok' && ca.features.length ? 'Canada: ' + avcanCredits(ca) + '. Regional forecasts; click a region for its ratings, times and full forecast.'
+      : 'Canadian forecasts are not available right now; see <a href="' + AVCAN_MAP + '" target="_blank" rel="noopener" style="color:#9cf">avalanche.ca</a>.') + '</div>';
+  }
+  // END avcan
+  if (REG.avcan) $('avyTitle').textContent = 'Avalanche forecast (US + Canada)';
+  else if (REG.avy) $('avyTitle').textContent = REG.avy + ' avalanche forecast';
+  const avcanLayer = L.geoJSON(null, {
+    style: f => avcanStyle(f.properties, Date.now()),
+    onEachFeature: (f, l) => {
+      l.bindTooltip(() => avcanTip(f.properties, Date.now(), avcanAsOf), { sticky: true });
+      l.bindPopup(() => avcanCard(f.properties, Date.now(), avcanAsOf), { maxWidth: 330 });
+    }
+  });
+  let avcanAttr = '', avyShownT = null, avcanAsOf = null;
+  function avcanAttribution(s) {      // the credit in the map's corner while Canadian regions are drawn
+    if (avcanAttr) map.attributionControl.removeAttribution(avcanAttr);
+    if (s) map.attributionControl.addAttribution(s);
+    avcanAttr = s;
+  }
   const avyLayer = L.geoJSON(null, {
     style: f => ({ color: f.properties.color || '#888', weight: 1.5, fillColor: f.properties.color || '#888', fillOpacity: (f.properties.danger_level > 0 ? .28 : .10) }),
     onEachFeature: (f, l) => {
@@ -2578,18 +2716,27 @@
         (p.link ? '<div style="margin-top:6px"><a href="' + p.link + '" target="_blank" rel="noopener">' + (p.center ? p.center + ' forecast' : 'Full forecast') + ' →</a></div>' : '') + '</div>');
     }
   });
-  function loadAvy() {
+  function loadAvy(onlyNew) {
     loadScript('data/avalanche.js', () => {
-      const g = window.AVALANCHE; if (!g) return;
+      const g = window.AVALANCHE; if (!g || (onlyNew && g.updated_t === avyShownT)) return;
+      avyShownT = g.updated_t;
       avyLayer.clearLayers(); avyLayer.addData(g);
+      avcanLayer.clearLayers();
+      avcanAsOf = g.ca && g.ca.updated_t * 1000;
+      if (REG.avcan && g.ca) avcanLayer.addData({ type: 'FeatureCollection', features: g.ca.features });
+      avcanAttribution(REG.avcan && map.hasLayer(avyLayer) ? avcanCredits(g.ca) : '');
       const off = g.features.every(f => f.properties.off_season || f.properties.danger_level < 0);
       const centers = {};     // center name -> its home page (older files lack center_link: use a zone link)
       g.features.forEach(f => { const p = f.properties; if (p.center && !centers[p.center]) centers[p.center] = p.center_link || p.link; });
-      $('avyInfo').innerHTML = '<div class="muted">' + (off ? 'off season: no ratings issued' : 'danger by zone; click a zone') + '</div>' +
-        '<div class="muted" style="margin-top:4px">' + Object.keys(centers).sort().map(c => centers[c] ? '<a href="' + centers[c] + '" target="_blank" rel="noopener" style="color:#9cf">' + c + '</a>' : c).join(' · ') + '</div>';
-    }, () => { $('avyInfo').innerHTML = '<div class="muted">forecast not available yet</div>'; });
+      $('avyInfo').innerHTML = '<div class="muted">' + (REG.avcan ? 'US: ' : '') + (off ? 'off season: no ratings issued' : 'danger by zone; click a zone') + '</div>' +
+        '<div class="muted" style="margin-top:4px">' + Object.keys(centers).sort().map(c => centers[c] ? '<a href="' + centers[c] + '" target="_blank" rel="noopener" style="color:#9cf">' + c + '</a>' : c).join(' · ') + '</div>' + (REG.avcan ? avcanNote(g.ca) : '');
+    }, () => { if (!onlyNew) $('avyInfo').innerHTML = '<div class="muted">forecast not available yet</div>'; });
   }
-  $('lyAvy').onchange = e => { if (e.target.checked) { avyLayer.addTo(map); loadAvy(); } else map.removeLayer(avyLayer); };
+  $('lyAvy').onchange = e => { if (e.target.checked) { avyLayer.addTo(map); avcanLayer.addTo(map); loadAvy(); } else { map.removeLayer(avyLayer); map.removeLayer(avcanLayer); avcanAttribution(''); } };
+  if (REG.avcan) {      // a page left open: drop colours as forecasts expire, and pick up the next hourly file
+    setInterval(() => { if (map.hasLayer(avcanLayer)) avcanLayer.setStyle(f => avcanStyle(f.properties, Date.now())); }, 60 * 1000);
+    setInterval(() => { if (map.hasLayer(avyLayer)) loadAvy(true); }, 15 * 60 * 1000);
+  }
 
   // ---------- USBR snow-to-flow sites (seasonal SWE vs streamflow charts) ----------
   const stfLayer = L.featureGroup();
@@ -3623,8 +3770,10 @@ void main() {
       }
       if (rows.length) sec.push('<div style="margin-top:6px;color:#666">Coastal</div>' + rows.join(''));
     }
-    await new Promise(res => window.AVALANCHE ? res() : loadScript('data/avalanche.js', res, res));
+    // where Canadian regions are drawn, a copy over 75 min old is fetched again: the readout must show the latest forecast
+    await new Promise(res => window.AVALANCHE && !(REG.avcan && Date.now() / 1000 - window.AVALANCHE.updated_t > 4500) ? res() : loadScript('data/avalanche.js', res, res));
     if (window.AVALANCHE) { const z = window.AVALANCHE.features.find(f => f.geometry && pointInPoly([ll.lng, ll.lat], f.geometry)); if (z) sec.push('<div style="margin-top:6px;color:#666">Avalanche zone</div><div>' + z.properties.name + ': <b>' + (z.properties.danger || 'no rating') + '</b>' + (z.properties.link ? ' · <a href="' + z.properties.link + '" target="_blank" rel="noopener">' + (z.properties.center_id || 'forecast') + '</a>' : '') + '</div>'); }
+    if (REG.avcan && window.AVALANCHE && window.AVALANCHE.ca) { const z = window.AVALANCHE.ca.features.find(f => f.geometry && pointInPoly([ll.lng, ll.lat], f.geometry)); if (z) sec.push(avcanReadout(z.properties, Date.now(), window.AVALANCHE.ca.updated_t * 1000)); }
     // air quality: nearest reporting station within 100 km (judgment call, spec ledger); AirNow's grid when that layer is on
     await new Promise(res => !aqNeedsLoad(aqData, aqLoadedAt, Date.now()) ? res() : loadScript('data/airquality.js', () => { aqData = window.AIRQ || aqData; aqLoadedAt = Date.now(); res(); }, res));
     if (aqData) {

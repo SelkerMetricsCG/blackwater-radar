@@ -1,0 +1,1004 @@
+{
+ "note": "api.avalanche.ca /forecasts/en/areas and /products, fetched 2026-12-24 17:51 UTC with a key; trimmed to six regions, first ring points only, forecast text replaced",
+ "areas": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "id": "d15dff296f550c29a26e3203191d60ed0a36eeda9361320a324047b0850d77ea",
+    "type": "Feature",
+    "bbox": [
+     -115.46851579999998,
+     50.485601247000034,
+     -114.821596538,
+     51.156121400000075
+    ],
+    "geometry": {
+     "type": "MultiPolygon",
+     "coordinates": [
+      [
+       [
+        [
+         -115.4685,
+         51.1237
+        ],
+        [
+         -115.4604,
+         51.117
+        ],
+        [
+         -115.4549,
+         51.1103
+        ],
+        [
+         -115.4473,
+         51.1031
+        ],
+        [
+         -115.4685,
+         51.1237
+        ]
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "centroid": [
+      -115.1958225555043,
+      50.78856882104437
+     ],
+     "id": "d15dff296f550c29a26e3203191d60ed0a36eeda9361320a324047b0850d77ea"
+    }
+   },
+   {
+    "id": "010016cb778a7962e0174e68d5a278372db93924e19e450052de07b95eb72c85",
+    "type": "Feature",
+    "bbox": [
+     -114.16658349999994,
+     48.997686300000055,
+     -113.65343739999997,
+     49.20440260000004
+    ],
+    "geometry": {
+     "type": "MultiPolygon",
+     "coordinates": [
+      [
+       [
+        [
+         -114.1666,
+         49.1361
+        ],
+        [
+         -114.1622,
+         49.129
+        ],
+        [
+         -114.158,
+         49.127
+        ],
+        [
+         -114.1577,
+         49.1245
+        ],
+        [
+         -114.1666,
+         49.1361
+        ]
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "centroid": [
+      -113.93284710370706,
+      49.08129207544112
+     ],
+     "id": "010016cb778a7962e0174e68d5a278372db93924e19e450052de07b95eb72c85"
+    }
+   },
+   {
+    "id": "2b27cc579bf40b0d3360a5ffe527102213d07f32526775c4e2f0af58e02f8d3d",
+    "type": "Feature",
+    "bbox": [
+     -58.7229632,
+     48.5483471,
+     -56.1093795,
+     51.0839446
+    ],
+    "geometry": {
+     "type": "MultiPolygon",
+     "coordinates": [
+      [
+       [
+        [
+         -58.723,
+         48.5591
+        ],
+        [
+         -58.721,
+         48.5575
+        ],
+        [
+         -58.7121,
+         48.5569
+        ],
+        [
+         -58.7009,
+         48.5549
+        ],
+        [
+         -58.723,
+         48.5591
+        ]
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "centroid": [
+      -57.33055405402596,
+      49.827739704176054
+     ],
+     "id": "2b27cc579bf40b0d3360a5ffe527102213d07f32526775c4e2f0af58e02f8d3d"
+    }
+   },
+   {
+    "id": "a6eaa6fc749af511729c647e3225934acf3cc711efdc09d2e673515f4fa2ca62",
+    "type": "Feature",
+    "bbox": [
+     -122.2445952,
+     48.9998211,
+     -120.010938,
+     50.1750087
+    ],
+    "geometry": {
+     "type": "MultiPolygon",
+     "coordinates": [
+      [
+       [
+        [
+         -122.2446,
+         49.8192
+        ],
+        [
+         -122.2224,
+         49.7986
+        ],
+        [
+         -122.2254,
+         49.7861
+        ],
+        [
+         -122.218,
+         49.7734
+        ],
+        [
+         -122.2446,
+         49.8192
+        ]
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "centroid": [
+      -121.2247926704341,
+      49.46741504532889
+     ],
+     "id": "a6eaa6fc749af511729c647e3225934acf3cc711efdc09d2e673515f4fa2ca62"
+    }
+   },
+   {
+    "id": "5203580c05d9d6e8977ab0ebdf911ec01c9ac1982957af82057588f941a2c319",
+    "type": "Feature",
+    "bbox": [
+     -115.467719,
+     48.9992525,
+     -113.9490704,
+     49.7402501
+    ],
+    "geometry": {
+     "type": "MultiPolygon",
+     "coordinates": [
+      [
+       [
+        [
+         -115.4677,
+         49.467
+        ],
+        [
+         -115.4347,
+         49.4382
+        ],
+        [
+         -115.417,
+         49.4311
+        ],
+        [
+         -115.3617,
+         49.397
+        ],
+        [
+         -115.4677,
+         49.467
+        ]
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "centroid": [
+      -114.69630720570454,
+      49.33593319772583
+     ],
+     "id": "5203580c05d9d6e8977ab0ebdf911ec01c9ac1982957af82057588f941a2c319"
+    }
+   },
+   {
+    "id": "2e2d70ec8c53844ea6a0c0d527884ad3d7f76cb269418a8df28a77bd8bc982b4",
+    "type": "Feature",
+    "bbox": [
+     -135.8293674,
+     59.5193792,
+     -134.5576464,
+     60.384656
+    ],
+    "geometry": {
+     "type": "MultiPolygon",
+     "coordinates": [
+      [
+       [
+        [
+         -135.8294,
+         60.2372
+        ],
+        [
+         -135.7484,
+         60.1705
+        ],
+        [
+         -135.6776,
+         60.1239
+        ],
+        [
+         -135.632,
+         60.0074
+        ],
+        [
+         -135.8294,
+         60.2372
+        ]
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "centroid": [
+      -135.1428861670814,
+      60.00417780780808
+     ],
+     "id": "2e2d70ec8c53844ea6a0c0d527884ad3d7f76cb269418a8df28a77bd8bc982b4"
+    }
+   }
+  ]
+ },
+ "products": [
+  {
+   "id": "afdb497d-a716-41ba-a842-07f478514684_010016cb778a7962e0174e68d5a278372db93924e19e450052de07b95eb72c85",
+   "slug": "afdb497d-a716-41ba-a842-07f478514684_010016cb778a7962e0174e68d5a278372db93924e19e450052de07b95eb72c85",
+   "url": "https://avalanche.ca/forecasts/afdb497d-a716-41ba-a842-07f478514684_010016cb778a7962e0174e68d5a278372db93924e19e450052de07b95eb72c85",
+   "type": "avalancheforecast",
+   "area": {
+    "id": "010016cb778a7962e0174e68d5a278372db93924e19e450052de07b95eb72c85",
+    "name": "010016cb778a7962e0174e68d5a278372db93924e19e450052de07b95eb72c85",
+    "bbox": null
+   },
+   "report": {
+    "id": "afdb497d-a716-41ba-a842-07f478514684_010016cb778a7962e0174e68d5a278372db93924e19e450052de07b95eb72c85",
+    "forecaster": "Parks Canada",
+    "dateIssued": "2026-12-21T23:00:00.000Z",
+    "validUntil": "2026-12-24T23:00:00.000Z",
+    "timezone": "America/Edmonton",
+    "title": "Waterton",
+    "dangerRatings": [
+     {
+      "date": {
+       "value": "2026-12-22T23:00:00Z",
+       "display": "Tuesday"
+      },
+      "ratings": {
+       "alp": {
+        "display": "Alpine",
+        "rating": {
+         "value": "high",
+         "display": "4 - High"
+        }
+       },
+       "tln": {
+        "display": "Treeline",
+        "rating": {
+         "value": "considerable",
+         "display": "3 - Considerable"
+        }
+       },
+       "btl": {
+        "display": "Below Treeline",
+        "rating": {
+         "value": "considerable",
+         "display": "3 - Considerable"
+        }
+       }
+      }
+     },
+     {
+      "date": {
+       "value": "2026-12-23T23:00:00Z",
+       "display": "Wednesday"
+      },
+      "ratings": {
+       "alp": {
+        "display": "Alpine",
+        "rating": {
+         "value": "considerable",
+         "display": "3 - Considerable"
+        }
+       },
+       "tln": {
+        "display": "Treeline",
+        "rating": {
+         "value": "considerable",
+         "display": "3 - Considerable"
+        }
+       },
+       "btl": {
+        "display": "Below Treeline",
+        "rating": {
+         "value": "moderate",
+         "display": "2 - Moderate"
+        }
+       }
+      }
+     },
+     {
+      "date": {
+       "value": "2026-12-24T23:00:00Z",
+       "display": "Thursday"
+      },
+      "ratings": {
+       "alp": {
+        "display": "Alpine",
+        "rating": {
+         "value": "considerable",
+         "display": "3 - Considerable"
+        }
+       },
+       "tln": {
+        "display": "Treeline",
+        "rating": {
+         "value": "considerable",
+         "display": "3 - Considerable"
+        }
+       },
+       "btl": {
+        "display": "Below Treeline",
+        "rating": {
+         "value": "moderate",
+         "display": "2 - Moderate"
+        }
+       }
+      }
+     }
+    ],
+    "highlights": "<p>FORECAST TEXT (replaced in this fixture)</p>"
+   },
+   "version": 1,
+   "owner": {
+    "value": "parks-waterton",
+    "display": "Parks Canada",
+    "isExternal": false,
+    "url": "Parks Canada"
+   },
+   "notifications": [
+    {
+     "type": "spaw",
+     "content": "<a href=\"https://avalanche.ca/spaw\">SPAW In Effect</a>"
+    }
+   ]
+  },
+  {
+   "id": "4464334b-791f-45e9-aef0-b17a74368874_2b27cc579bf40b0d3360a5ffe527102213d07f32526775c4e2f0af58e02f8d3d",
+   "slug": "4464334b-791f-45e9-aef0-b17a74368874_2b27cc579bf40b0d3360a5ffe527102213d07f32526775c4e2f0af58e02f8d3d",
+   "url": "https://avalanche.ca/forecasts/4464334b-791f-45e9-aef0-b17a74368874_2b27cc579bf40b0d3360a5ffe527102213d07f32526775c4e2f0af58e02f8d3d",
+   "type": "avalancheforecast",
+   "area": {
+    "id": "2b27cc579bf40b0d3360a5ffe527102213d07f32526775c4e2f0af58e02f8d3d",
+    "name": "2b27cc579bf40b0d3360a5ffe527102213d07f32526775c4e2f0af58e02f8d3d",
+    "bbox": null
+   },
+   "report": {
+    "id": "4464334b-791f-45e9-aef0-b17a74368874_2b27cc579bf40b0d3360a5ffe527102213d07f32526775c4e2f0af58e02f8d3d",
+    "forecaster": "Avalanche Canada",
+    "dateIssued": "2026-11-25T19:30:00.000Z",
+    "validUntil": "2027-01-29T19:30:00.000Z",
+    "timezone": "America/St_Johns",
+    "title": "Corner Brook-Gros Morne-Northern Peninsula",
+    "dangerRatings": [
+     {
+      "date": {
+       "value": "2026-11-26T19:30:00Z",
+       "display": "Thursday"
+      },
+      "ratings": {
+       "alp": {
+        "display": "Alpine",
+        "rating": {
+         "value": "earlyseason",
+         "display": "Early Season"
+        }
+       },
+       "tln": {
+        "display": "Treeline",
+        "rating": {
+         "value": "earlyseason",
+         "display": "Early Season"
+        }
+       },
+       "btl": {
+        "display": "Below Treeline",
+        "rating": {
+         "value": "earlyseason",
+         "display": "Early Season"
+        }
+       }
+      }
+     },
+     {
+      "date": {
+       "value": "2026-11-27T19:30:00Z",
+       "display": "Friday"
+      },
+      "ratings": {
+       "alp": {
+        "display": "Alpine",
+        "rating": {
+         "value": "earlyseason",
+         "display": "Early Season"
+        }
+       },
+       "tln": {
+        "display": "Treeline",
+        "rating": {
+         "value": "earlyseason",
+         "display": "Early Season"
+        }
+       },
+       "btl": {
+        "display": "Below Treeline",
+        "rating": {
+         "value": "earlyseason",
+         "display": "Early Season"
+        }
+       }
+      }
+     },
+     {
+      "date": {
+       "value": "2026-11-28T19:30:00Z",
+       "display": "Saturday"
+      },
+      "ratings": {
+       "alp": {
+        "display": "Alpine",
+        "rating": {
+         "value": "earlyseason",
+         "display": "Early Season"
+        }
+       },
+       "tln": {
+        "display": "Treeline",
+        "rating": {
+         "value": "earlyseason",
+         "display": "Early Season"
+        }
+       },
+       "btl": {
+        "display": "Below Treeline",
+        "rating": {
+         "value": "earlyseason",
+         "display": "Early Season"
+        }
+       }
+      }
+     }
+    ],
+    "highlights": "<p>FORECAST TEXT (replaced in this fixture)</p>"
+   },
+   "version": 1,
+   "owner": {
+    "value": "avalanche-canada",
+    "display": "Avalanche Canada",
+    "isExternal": false,
+    "url": "https://avalanche.ca/en"
+   }
+  },
+  {
+   "id": "48dff64c-8632-401a-8b9d-3fd6644abc2a_a6eaa6fc749af511729c647e3225934acf3cc711efdc09d2e673515f4fa2ca62",
+   "slug": "48dff64c-8632-401a-8b9d-3fd6644abc2a_a6eaa6fc749af511729c647e3225934acf3cc711efdc09d2e673515f4fa2ca62",
+   "url": "https://avalanche.ca/forecasts/48dff64c-8632-401a-8b9d-3fd6644abc2a_a6eaa6fc749af511729c647e3225934acf3cc711efdc09d2e673515f4fa2ca62",
+   "type": "avalancheforecast",
+   "area": {
+    "id": "a6eaa6fc749af511729c647e3225934acf3cc711efdc09d2e673515f4fa2ca62",
+    "name": "a6eaa6fc749af511729c647e3225934acf3cc711efdc09d2e673515f4fa2ca62",
+    "bbox": null
+   },
+   "report": {
+    "id": "48dff64c-8632-401a-8b9d-3fd6644abc2a_a6eaa6fc749af511729c647e3225934acf3cc711efdc09d2e673515f4fa2ca62",
+    "forecaster": "Avalanche Canada",
+    "dateIssued": "2026-12-23T23:00:00Z",
+    "validUntil": "2026-12-24T23:00:00Z",
+    "timezone": "America/Vancouver",
+    "title": "Coquihalla-Harrison-Fraser-Manning-Skagit",
+    "dangerRatings": [
+     {
+      "date": {
+       "value": "2026-12-24T23:00:00Z",
+       "display": "Thursday"
+      },
+      "ratings": {
+       "alp": {
+        "display": "Alpine",
+        "rating": {
+         "value": "considerable",
+         "display": "3 - Considerable"
+        }
+       },
+       "tln": {
+        "display": "Treeline",
+        "rating": {
+         "value": "considerable",
+         "display": "3 - Considerable"
+        }
+       },
+       "btl": {
+        "display": "Below Treeline",
+        "rating": {
+         "value": "moderate",
+         "display": "2 - Moderate"
+        }
+       }
+      }
+     },
+     {
+      "date": {
+       "value": "2026-12-25T23:00:00Z",
+       "display": "Friday"
+      },
+      "ratings": {
+       "alp": {
+        "display": "Alpine",
+        "rating": {
+         "value": "considerable",
+         "display": "3 - Considerable"
+        }
+       },
+       "tln": {
+        "display": "Treeline",
+        "rating": {
+         "value": "moderate",
+         "display": "2 - Moderate"
+        }
+       },
+       "btl": {
+        "display": "Below Treeline",
+        "rating": {
+         "value": "low",
+         "display": "1 - Low"
+        }
+       }
+      }
+     },
+     {
+      "date": {
+       "value": "2026-12-26T23:00:00Z",
+       "display": "Saturday"
+      },
+      "ratings": {
+       "alp": {
+        "display": "Alpine",
+        "rating": {
+         "value": "moderate",
+         "display": "2 - Moderate"
+        }
+       },
+       "tln": {
+        "display": "Treeline",
+        "rating": {
+         "value": "moderate",
+         "display": "2 - Moderate"
+        }
+       },
+       "btl": {
+        "display": "Below Treeline",
+        "rating": {
+         "value": "low",
+         "display": "1 - Low"
+        }
+       }
+      }
+     }
+    ],
+    "highlights": "<p>FORECAST TEXT (replaced in this fixture)</p>"
+   },
+   "version": 1,
+   "owner": {
+    "value": "avalanche-canada",
+    "display": "Avalanche Canada",
+    "isExternal": false,
+    "url": "https://avalanche.ca/en"
+   }
+  },
+  {
+   "id": "859e47fa-4a56-4e4c-aad2-1b61ffb9e925_5203580c05d9d6e8977ab0ebdf911ec01c9ac1982957af82057588f941a2c319",
+   "slug": "859e47fa-4a56-4e4c-aad2-1b61ffb9e925_5203580c05d9d6e8977ab0ebdf911ec01c9ac1982957af82057588f941a2c319",
+   "url": "https://avalanche.ca/forecasts/859e47fa-4a56-4e4c-aad2-1b61ffb9e925_5203580c05d9d6e8977ab0ebdf911ec01c9ac1982957af82057588f941a2c319",
+   "type": "avalancheforecast",
+   "area": {
+    "id": "5203580c05d9d6e8977ab0ebdf911ec01c9ac1982957af82057588f941a2c319",
+    "name": "5203580c05d9d6e8977ab0ebdf911ec01c9ac1982957af82057588f941a2c319",
+    "bbox": null
+   },
+   "report": {
+    "id": "859e47fa-4a56-4e4c-aad2-1b61ffb9e925_5203580c05d9d6e8977ab0ebdf911ec01c9ac1982957af82057588f941a2c319",
+    "forecaster": "Avalanche Canada",
+    "dateIssued": "2026-12-23T23:00:00Z",
+    "validUntil": "2026-12-24T23:00:00Z",
+    "timezone": "America/Vancouver",
+    "title": "Akamina-Crowsnest South-Flathead-Lizard",
+    "dangerRatings": [
+     {
+      "date": {
+       "value": "2026-12-24T23:00:00Z",
+       "display": "Thursday"
+      },
+      "ratings": {
+       "alp": {
+        "display": "Alpine",
+        "rating": {
+         "value": "considerable",
+         "display": "3 - Considerable"
+        }
+       },
+       "tln": {
+        "display": "Treeline",
+        "rating": {
+         "value": "considerable",
+         "display": "3 - Considerable"
+        }
+       },
+       "btl": {
+        "display": "Below Treeline",
+        "rating": {
+         "value": "moderate",
+         "display": "2 - Moderate"
+        }
+       }
+      }
+     },
+     {
+      "date": {
+       "value": "2026-12-25T23:00:00Z",
+       "display": "Friday"
+      },
+      "ratings": {
+       "alp": {
+        "display": "Alpine",
+        "rating": {
+         "value": "considerable",
+         "display": "3 - Considerable"
+        }
+       },
+       "tln": {
+        "display": "Treeline",
+        "rating": {
+         "value": "considerable",
+         "display": "3 - Considerable"
+        }
+       },
+       "btl": {
+        "display": "Below Treeline",
+        "rating": {
+         "value": "moderate",
+         "display": "2 - Moderate"
+        }
+       }
+      }
+     },
+     {
+      "date": {
+       "value": "2026-12-26T23:00:00Z",
+       "display": "Saturday"
+      },
+      "ratings": {
+       "alp": {
+        "display": "Alpine",
+        "rating": {
+         "value": "considerable",
+         "display": "3 - Considerable"
+        }
+       },
+       "tln": {
+        "display": "Treeline",
+        "rating": {
+         "value": "moderate",
+         "display": "2 - Moderate"
+        }
+       },
+       "btl": {
+        "display": "Below Treeline",
+        "rating": {
+         "value": "moderate",
+         "display": "2 - Moderate"
+        }
+       }
+      }
+     }
+    ],
+    "highlights": "<p>FORECAST TEXT (replaced in this fixture)</p>"
+   },
+   "version": 1,
+   "owner": {
+    "value": "avalanche-canada",
+    "display": "Avalanche Canada",
+    "isExternal": false,
+    "url": "https://avalanche.ca/en"
+   },
+   "notifications": [
+    {
+     "type": "spaw",
+     "content": "<a href=\"https://avalanche.ca/spaw\">SPAW In Effect</a>"
+    }
+   ]
+  },
+  {
+   "id": "f2e803a6-204a-41ea-a3b2-84657f3c396d_2e2d70ec8c53844ea6a0c0d527884ad3d7f76cb269418a8df28a77bd8bc982b4",
+   "slug": "f2e803a6-204a-41ea-a3b2-84657f3c396d_2e2d70ec8c53844ea6a0c0d527884ad3d7f76cb269418a8df28a77bd8bc982b4",
+   "url": "https://avalanche.ca/forecasts/f2e803a6-204a-41ea-a3b2-84657f3c396d_2e2d70ec8c53844ea6a0c0d527884ad3d7f76cb269418a8df28a77bd8bc982b4",
+   "type": "avalancheforecast",
+   "area": {
+    "id": "2e2d70ec8c53844ea6a0c0d527884ad3d7f76cb269418a8df28a77bd8bc982b4",
+    "name": "2e2d70ec8c53844ea6a0c0d527884ad3d7f76cb269418a8df28a77bd8bc982b4",
+    "bbox": null
+   },
+   "report": {
+    "id": "f2e803a6-204a-41ea-a3b2-84657f3c396d_2e2d70ec8c53844ea6a0c0d527884ad3d7f76cb269418a8df28a77bd8bc982b4",
+    "forecaster": "Avalanche Canada",
+    "dateIssued": "2026-12-23T23:00:00Z",
+    "validUntil": "2026-12-24T23:00:00Z",
+    "timezone": "America/Vancouver",
+    "title": "Tutshi-Wheaton-White Pass East-White Pass West",
+    "dangerRatings": [
+     {
+      "date": {
+       "value": "2026-12-24T23:00:00Z",
+       "display": "Thursday"
+      },
+      "ratings": {
+       "alp": {
+        "display": "Alpine",
+        "rating": {
+         "value": "considerable",
+         "display": "3 - Considerable"
+        }
+       },
+       "tln": {
+        "display": "Treeline",
+        "rating": {
+         "value": "moderate",
+         "display": "2 - Moderate"
+        }
+       },
+       "btl": {
+        "display": "Below Treeline",
+        "rating": {
+         "value": "norating",
+         "display": "No Rating"
+        }
+       }
+      }
+     },
+     {
+      "date": {
+       "value": "2026-12-25T23:00:00Z",
+       "display": "Friday"
+      },
+      "ratings": {
+       "alp": {
+        "display": "Alpine",
+        "rating": {
+         "value": "moderate",
+         "display": "2 - Moderate"
+        }
+       },
+       "tln": {
+        "display": "Treeline",
+        "rating": {
+         "value": "moderate",
+         "display": "2 - Moderate"
+        }
+       },
+       "btl": {
+        "display": "Below Treeline",
+        "rating": {
+         "value": "norating",
+         "display": "No Rating"
+        }
+       }
+      }
+     },
+     {
+      "date": {
+       "value": "2026-12-26T23:00:00Z",
+       "display": "Saturday"
+      },
+      "ratings": {
+       "alp": {
+        "display": "Alpine",
+        "rating": {
+         "value": "moderate",
+         "display": "2 - Moderate"
+        }
+       },
+       "tln": {
+        "display": "Treeline",
+        "rating": {
+         "value": "moderate",
+         "display": "2 - Moderate"
+        }
+       },
+       "btl": {
+        "display": "Below Treeline",
+        "rating": {
+         "value": "norating",
+         "display": "No Rating"
+        }
+       }
+      }
+     }
+    ],
+    "highlights": "<p>FORECAST TEXT (replaced in this fixture)</p>"
+   },
+   "version": 1,
+   "owner": {
+    "value": "avalanche-canada",
+    "display": "Avalanche Canada",
+    "isExternal": false,
+    "url": "https://avalanche.ca/en"
+   }
+  },
+  {
+   "id": "8b452fd6-65e8-42d5-b585-a99ca243f272_d15dff296f550c29a26e3203191d60ed0a36eeda9361320a324047b0850d77ea",
+   "slug": "8b452fd6-65e8-42d5-b585-a99ca243f272_d15dff296f550c29a26e3203191d60ed0a36eeda9361320a324047b0850d77ea",
+   "url": "https://avalanche.ca/forecasts/8b452fd6-65e8-42d5-b585-a99ca243f272_d15dff296f550c29a26e3203191d60ed0a36eeda9361320a324047b0850d77ea",
+   "type": "avalancheforecast",
+   "area": {
+    "id": "d15dff296f550c29a26e3203191d60ed0a36eeda9361320a324047b0850d77ea",
+    "name": "d15dff296f550c29a26e3203191d60ed0a36eeda9361320a324047b0850d77ea",
+    "bbox": null
+   },
+   "report": {
+    "id": "8b452fd6-65e8-42d5-b585-a99ca243f272_d15dff296f550c29a26e3203191d60ed0a36eeda9361320a324047b0850d77ea",
+    "forecaster": "Kananaskis",
+    "dateIssued": "2026-12-23T22:30:51.100Z",
+    "validUntil": "2026-12-26T23:30:00.000Z",
+    "timezone": "America/Edmonton",
+    "title": "Bow Valley-Highwood Pass-North 40-Spray - KLakes",
+    "dangerRatings": [
+     {
+      "date": {
+       "value": "2026-12-24T22:30:51Z",
+       "display": "Thursday"
+      },
+      "ratings": {
+       "alp": {
+        "display": "Alpine",
+        "rating": {
+         "value": "considerable",
+         "display": "3 - Considerable"
+        }
+       },
+       "tln": {
+        "display": "Treeline",
+        "rating": {
+         "value": "moderate",
+         "display": "2 - Moderate"
+        }
+       },
+       "btl": {
+        "display": "Below Treeline",
+        "rating": {
+         "value": "low",
+         "display": "1 - Low"
+        }
+       }
+      }
+     },
+     {
+      "date": {
+       "value": "2026-12-25T22:30:51Z",
+       "display": "Friday"
+      },
+      "ratings": {
+       "alp": {
+        "display": "Alpine",
+        "rating": {
+         "value": "considerable",
+         "display": "3 - Considerable"
+        }
+       },
+       "tln": {
+        "display": "Treeline",
+        "rating": {
+         "value": "moderate",
+         "display": "2 - Moderate"
+        }
+       },
+       "btl": {
+        "display": "Below Treeline",
+        "rating": {
+         "value": "low",
+         "display": "1 - Low"
+        }
+       }
+      }
+     },
+     {
+      "date": {
+       "value": "2026-12-26T22:30:51Z",
+       "display": "Saturday"
+      },
+      "ratings": {
+       "alp": {
+        "display": "Alpine",
+        "rating": {
+         "value": "considerable",
+         "display": "3 - Considerable"
+        }
+       },
+       "tln": {
+        "display": "Treeline",
+        "rating": {
+         "value": "moderate",
+         "display": "2 - Moderate"
+        }
+       },
+       "btl": {
+        "display": "Below Treeline",
+        "rating": {
+         "value": "low",
+         "display": "1 - Low"
+        }
+       }
+      }
+     }
+    ],
+    "highlights": "<p>FORECAST TEXT (replaced in this fixture)</p>"
+   },
+   "version": 1,
+   "owner": {
+    "value": "kananaskis",
+    "display": "Kananaskis",
+    "isExternal": false,
+    "url": "https://avalanche.ca/en/forecasts/kananaskis"
+   },
+   "notifications": [
+    {
+     "type": "spaw",
+     "content": "<a href=\"https://avalanche.ca/spaw\">SPAW In Effect</a>"
+    },
+    {
+     "type": "info",
+     "content": "<p>FORECAST TEXT (replaced in this fixture)</p>"
+    }
+   ]
+  }
+ ]
+}

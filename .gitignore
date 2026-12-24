@@ -22,6 +22,7 @@ cache/
 solsat.env
 nps.env
 youtube.env
+avcan.env
 cams_research/nps_img_cache.json
 
 # rivers dashboard: local analysis outputs (everything lands in R2)

@@ -37,6 +37,7 @@ for key, c in region.REGIONS.items():
     regions[key]["snotel"] = bool(c.get("snotel_states"))
     regions[key]["coastal"] = bool(c.get("coastal"))
     regions[key]["roads"] = bool(c.get("wsdot"))
+    regions[key]["avcan"] = bool(c.get("avcan"))
     if c.get("avy"):
         regions[key]["avy"] = c["avy"]
 html = html.replace(marker, '<meta name="radar-base" content="%s/">\n<script>window.REGIONS = %s;</script>' % (base, json.dumps(regions)))
