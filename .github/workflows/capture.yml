@@ -26,6 +26,7 @@ jobs:
       R2_BUCKET: radar
       R2_PUBLIC_URL: https://radar-files.blackwaterlabs.org
       PYTHONUNBUFFERED: "1"
+      WSDOT_ACCESS_CODE: ${{ secrets.WSDOT_ACCESS_CODE }}   # optional (roads.py): adds temperature and report time to the passes
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
