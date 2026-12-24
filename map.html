@@ -121,6 +121,7 @@
     #panelBody { flex:1; overflow:auto; }
     #grab { display:flex; justify-content:center; padding:10px 0 4px; cursor:ns-resize; touch-action:none; flex:none; }
     #grab span { width:44px; height:5px; border-radius:3px; background:#5b6572; }
+    body.popopen .leaflet-top.leaflet-right { display:none; }   /* zoom and locate step aside while a card is open */
     #toggle { display:block; font-size:15px; font-weight:600; padding:9px 16px; border-radius:10px; background:rgba(28,32,39,.95); border:1px solid var(--line); box-shadow:0 2px 8px rgba(0,0,0,.45); }
     #label { min-width:0; font-size:13px; }
     #map { inset:0 0 118px 0; }
@@ -511,6 +512,16 @@
   // ---------- map & basemaps ----------
   const map = L.map('map', { zoomControl: true, minZoom: 5, maxZoom: 17, worldCopyJump: false }).setView(LVN, REG.home[2] || 7);
   map.zoomControl.setPosition('topright');
+  // phones: an opening card stops below the Layers button instead of sliding under it, and the zoom and locate
+  // buttons (top right, drawn above every card) are hidden while a card is open, so its title and close button show.
+  const PHONE = window.matchMedia('(max-width: 720px)');
+  const padPopups = () => {
+    const b = PHONE.matches && document.getElementById('toggle').getBoundingClientRect().bottom;
+    L.Popup.prototype.options.autoPanPaddingTopLeft = b ? [5, Math.round(b - map.getContainer().getBoundingClientRect().top) + 6] : null;
+  };
+  padPopups(); PHONE.addEventListener('change', padPopups);
+  map.on('popupopen', () => document.body.classList.add('popopen'));
+  map.on('popupclose', () => document.body.classList.remove('popopen'));
 
   // ---------- locate me: a button under the zoom buttons centres the map on this device and marks the spot ----------
   // One fix per tap (no tracking). The blue dot is the reported position and the faint ring is the reported accuracy radius.
