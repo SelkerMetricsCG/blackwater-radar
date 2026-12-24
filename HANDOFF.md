@@ -7,19 +7,21 @@ Pushes and deploys: Chris runs them from Run-button blocks (format in `../CLAUDE
 - LIVE and checked: hover delay (`b1e8aed`), aggregated 12/24 h radar (`be98a21`), pins (`403605f`). Details in `HISTORY.md`.
 - LIVE 09:35 and checked on real data: WSDOT road conditions layer (`roads.py`, `f8354c9`). User-Agent without an
   email in 17 modules (`277f61f`); the 09:32 run pulled radar, alerts, stations and roads normally.
-- DEPLOYED 09:35 but NOT yet seen with data: SNOTEL popup mini plot (`snotel_wy.py`, `4f46f82`). Next: once
-  `pnw/data/snotel_wy.js` and `snotel_wystats.js` are on R2 (hourly job from 10:04; history fills over about 5 hourly
-  runs), check the card's plot on hover, a card opened while the files load, and a phone-width window. No redeploy needed.
-- Avalanche Canada zones in the avalanche layer (Chris asked 09:27): NOT built. An Opus agent stopped at the terms
-  check (API terms are behind a sign-in). Since then Chris set the Actions secret `AVCAN_API_KEY` (09:38) and says the
-  use is personal. Still needed from Chris before building: the API terms text (redisplay on a public map, credit,
-  request limits, Parks Canada coverage), and a gitignored `radar/avcan.env` for local tests (add it to `.gitignore`
-  first; never print it). Agent's findings for the build: keyless endpoints `api.avalanche.ca/forecasts/en/areas`,
-  `/products`, `/metadata` return all 24 regions in one answer each (the keyed API may differ); join on `area.id`;
-  take today's bands from `products` `report.dangerRatings`, not the first `metadata` icon; 16 regions touch pnw, 6 imw;
-  `snow/archive.py` (line ~169) and `snow/avyproducts.py` read `avalanche.js`, so Canadian zones need their own key or
-  a filter there; the click readout in `map.html` also reads `AVALANCHE.features`; the label is `REG.avy + ' avalanche
-  forecast'` from `region.py`.
+- LIVE and checked on real data 13:01: SNOTEL popup mini plot (`snotel_wy.py`, `4f46f82`). Files on R2 since the 10:04 run
+  (history for 179 of 258 pnw stations at 12:21; the rest fill in later runs). Seen in the browser: Stevens Pass "Dec 24: 12.2 in,
+  median 12.8 in" with bands and median peak; Icicle Creek (no statistics yet) says so; Hozomeen Camp (no SWE sensor) has no plot;
+  Bear Saddle's five missing October days stay a gap; with the files missing the card opens without a plot. Not seen: the
+  "Loading..." state (files load in under 0.3 s). OPEN: at phone width a tall card (any layer, worse with the plot) slides under
+  the Layers button and the zoom controls, hiding its title and close button; no popup sets `autoPanPadding`. Chris not yet asked.
+- LIVE 13:19 and checked on the live site: Avalanche Canada regions in the avalanche layer (`avcan.py`, `b18bc99`..`c19d697`,
+  merged `e696c3d`, page live with deploy fcda9639, first data from the 13:04 hourly run: pnw 16 regions, imw 6, utco none).
+  Rules, terms and judgment calls are in `CLAUDE.md` ("Avalanche Canada") and the `HISTORY.md` entry. Chris pasted the API terms
+  (v1, 17 Dec 2026) and guidelines on 2026-12-24 and chose to show Special Public Avalanche Warnings. Key: Actions secret
+  `AVCAN_API_KEY` (set 09:49; the two earlier keys are revoked) and `radar/avcan.env` (gitignored, holds the bare key).
+  Not checked: the click-anywhere readout in a browser (node tests only); a forecast past its expiry on the live page (most
+  expire 3 PM PST daily, the 4 PM issue replaces them: look once after 15:00); off-season answers. Chris has not ruled on the
+  judgment calls (list in `HISTORY.md`), nor on spelling out "SPAW In Effect" (shown as published). Worktree
+  `.claude/worktrees/avcan` (branch `feat/avcan`, merged) can be removed.
 - NWAC recent observations as pins (Chris asked 09:35): `snow/observations.py` exists but runs only with an approved
   `NAC_OBS_ORIGIN`; waiting on Chris to say whether NWAC answered the 2026-09-28 access request.
 - Open for Chris: optional WSDOT access code (free, needs his email; Actions secret `WSDOT_ACCESS_CODE`) adds pass

@@ -200,3 +200,19 @@ the state of open work is in `HANDOFF.md`.
 - Checked: live page equals `web/index.html`; on radar.blackwaterlabs.org a weather station's card shows on rest, closes on
   an 8 px move, and stays after a click when the mouse moves away; no console errors.
 - Files: `HANDOFF.md`, `HISTORY.md`.
+
+## 2026-12-24: Avalanche Canada layer live; SNOTEL mini plot checked on real data
+- Avalanche Canada: Chris pasted the API guidelines and terms of use (version 1, in effect 17 Dec 2026) at 09:44; they allow
+  redisplay on a public map with the credit, times and colours the layer keeps (summary in `CLAUDE.md`). Chris made a fresh key
+  (file `avcan.env` and the Actions secret, 09:49) and revoked the two earlier ones. At 10:02 he chose to show Special Public
+  Avalanche Warnings before release (`c19d697`). Reviewed by the Fable session: code read against the terms, 590 tests pass (the 3
+  known local-only `test_snow_terrain.py` failures), the page in the browser at desktop and phone width on live API data, the
+  Bonnington-Kootenay Pass region compared with its avalanche.ca page (ratings, times, warning, issuer). Pushed about 13:00
+  (`e696c3d`), page live 13:02 with deploy fcda9639 (made by the western-radar session), first Actions data 13:19: pnw 16 regions
+  (11 with the warning), imw 6, utco no Canadian block; Glacier's card on the live site shows Parks Canada's ratings as published.
+- User-Agent: the API guidelines suggest a contact address; the job sends the site name and URL only (Chris's no-email rule; the
+  guidelines say they add nothing to the terms; his contact email is on the key account). Decided by Claude, told to Chris.
+- SNOTEL mini plot (`4f46f82`): first files on R2 from the 10:04 run. Checked in the browser 13:01 (Stevens Pass 12.2 in against
+  a 12.8 in median on 24 Dec, a station without statistics, one without a SWE sensor, a gap, missing files, phone width). Found, not
+  fixed: tall cards slide under the Layers button and zoom controls on a phone.
+- Files: `HANDOFF.md`, `HISTORY.md` (this entry); code as listed in the two entries above.
