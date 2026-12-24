@@ -151,7 +151,7 @@ npx wrangler deploy      # Worker "radar": ./web plus site_worker.js; Node must 
 ## Rules
 - Free tier only: GitHub Actions, R2, Workers. Do not scrape NWAC (its API is for approved researchers);
   Synoptic is paid; never reuse tokens found in web pages.
-- `r2.env`, `nps.env` and `youtube.env` are private and gitignored: never print or commit them, and leave `*.env`
+- `r2.env`, `nps.env`, `youtube.env` and `avcan.env` are private and gitignored: never print or commit them, and leave `*.env`
   out of any grep whose output is shown.
 - Station windows (`stations.py WINDOWS = [1, 3, 6, 12, 24]`) are shared by every station source, the
   interpolation (`interp.py`) and the map's window chips.
@@ -258,6 +258,19 @@ npx wrangler deploy      # Worker "radar": ./web plus site_worker.js; Node must 
   State Department of Transportation" (panel, `terms.html`). `data.wsdot.wa.gov/travelcenter/*.json` and the wsdot.com pages' own
   service are undocumented: not used. Check without uploading: `python roads.py <folder>`, then compare with
   wsdot.com/travel/real-time/mountainpasses/<pass>. Page layer `lyRoads`, under SNOTEL.
+- Avalanche Canada (`avcan.py`, 2026-12-24, called by `avalanche.py` in the hourly slot, regions with `"avcan": True`: pnw, imw):
+  `https://api.avalanche.ca/forecasts/en/areas` and `/products`, one request each a run, joined on `area.id`; key only from
+  `AVCAN_API_KEY` (Actions secret; locally `avcan.env`, a bare key, never print it) in the `x-api-key` header. No key = no request.
+  Written as `AVALANCHE.ca = {status, updated_t, features}`, **never into `AVALANCHE.features`**: the snow model reads those, and the
+  API terms keep these forecasts out of derived products and AI. A failed or keyless fetch writes `status: "unavailable"` (nothing is
+  carried over; the page says so) and leaves the US zones alone. Terms the page must keep: names, ratings and times as published, standard
+  danger colours; a visible text credit "Avalanche forecast from <owner>" (the API's `owner.display`: Avalanche Canada, Parks Canada,
+  Kananaskis, Avalanche Québec) linked to that region's forecast `url`, also in the map's corner and the panel; no logo; issue and
+  expiry times on card and readout; expired = no ratings, no colour, "expired" with the time; no forecast = grey and said so; **no
+  forecast text** (highlights, summaries, problems); the readout calls it the regional forecast, not the clicked spot's. Judgment calls:
+  the day in force is the first whose published time (its end) is still ahead, as in the API's `/metadata` icons; No Rating and Early
+  Season are grey; the Special Public Avalanche Warning flag (`notifications`, type `spaw`) is not shown. Check without uploading:
+  `REGION=pnw python avalanche.py <folder>`, then compare with the region's page on avalanche.ca. Page block `// BEGIN avcan`.
 - Ideas Chris has parked for this site: `BlackwaterLabs/NEXT_PROJECTS.md`, "Radar-site ideas parked for later".
 
 ## Gotchas
@@ -298,3 +311,4 @@ npx wrangler deploy      # Worker "radar": ./web plus site_worker.js; Node must 
   `docs/superpowers/specs/2026-10-13-currents-flow-layer-design.md`.
 - 2026-10-15: Swell forecast (Coastal group): GFS-Wave offshore swell partitions to 7 days, NWPS nearshore swell, buoy forecast charts, 29 surf beaches; spec `docs/superpowers/specs/2026-10-15-swell-forecast-design.md`.
 - 2026-12-24: Road conditions layer under SNOTEL (`roads.py`, WSDOT passes, road reports, closures, incidents).
+- 2026-12-24: Avalanche Canada regions in the avalanche layer (`avcan.py`, pnw and imw).

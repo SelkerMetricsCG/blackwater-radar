@@ -133,3 +133,22 @@ the state of open work is in `HANDOFF.md`.
 - Who decided: Chris, after two agents flagged it.
 - Checked: no email address left in the tracked files; the full test suite passes apart from the 3 known local-only failures.
 - Files: the `UA =` line of each module, `HISTORY.md`.
+
+## 2026-12-24: Avalanche Canada regions in the avalanche layer
+- What: the avalanche checkbox (`lyAvy`, now labelled "Avalanche forecast (US + Canada)" in pnw and imw) also draws the Canadian
+  forecast regions that touch the window: 16 in pnw, 6 in imw. A region's card lists the alpine, treeline and below-treeline ratings
+  for each published day, issue and expiry times, and a credit linked to that forecast. The click readout has the same for the day in
+  force. New module `avcan.py`, called by `avalanche.py`; new Actions secret `AVCAN_API_KEY`.
+- Why: Chris asked for Canadian avalanche forecasts and accepted Avalanche Canada's API terms (v1, 17 Dec 2026). The terms decide
+  the wording, the links, the times, the missing forecast text, and that the snow model never sees the Canadian ratings (they sit in
+  `AVALANCHE.ca`, apart from `features`).
+- Checked: five regions (Coquihalla, Akamina/Lizard, Glacier, Waterton, Kananaskis) agree with their avalanche.ca pages on every
+  rating, day and time. The day rule agrees with the API's own map metadata for all 24 regions at five times.
+  Not checked: the page in a browser; off-season answers of the API (none in December); a run on Actions with the secret.
+- Judgment calls by Claude, not yet approved by Chris: the map colour uses the first day whose end time is still ahead; an expired
+  forecast hides its ratings; a failed fetch shows "not available" for that hour, with no carry-over from the last run; No Rating and
+  Early Season are grey (avalanche.ca colours Early Season blue); extreme uses avalanche.ca's colour because no US zone was extreme;
+  the credit says "Kananaskis" because the API's owner field does (avalanche.ca writes "Kananaskis Mountain Rescue Program"); times are
+  in the forecast's own time zone; the Special Public Avalanche Warning flag is not shown; the label no longer names NWAC in pnw.
+- Files: `avcan.py`, `avalanche.py`, `region.py`, `build_web.py`, `.github/workflows/hourly.yml`, `map.html`, `terms.html`,
+  `tests/test_avcan.py`, `tests/test_map_avcan.py`, `tests/fixtures/avcan_2026-12-24.json`, `CLAUDE.md`, `HISTORY.md`.
