@@ -171,7 +171,13 @@ def write_manifest(accum_meta):
         if key in accum_meta and os.path.exists(p):
             accum.append(dict(accum_meta[key], key=key,
                               file="frames/accum/%s.webp?v=%d" % (key, int(os.path.getmtime(p)))))
+    sums = []     # summed radar intensity, 12 and 24 h (accumulate.radar_sum)
+    for s in accum_meta.get("_sums", []):
+        p = os.path.join(FRAMES, "accum", s["key"] + ".webp")
+        if os.path.exists(p):
+            sums.append(dict(s, file="frames/accum/%s.webp?v=%d" % (s["key"], int(os.path.getmtime(p)))))
     data = {"bounds": BOUNDS, "radar": radar, "sat": sat, "accum": accum, "legend": accum_meta.get("_legend", []),
+            "radar_sum": sums, "sum_legend": accum_meta.get("_sum_legend", []),
             "updated": dt.datetime.now().strftime("%a %b %d %I:%M %p"), "updated_t": int(time.time())}
     tmp = os.path.join(region.region_dir(), "frames.js.tmp")
     with open(tmp, "w", encoding="utf-8") as f:

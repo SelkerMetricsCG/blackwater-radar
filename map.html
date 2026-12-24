@@ -159,6 +159,8 @@
       <span class="helptip" role="tooltip">Loop the last 3, 6, 12 or 24 hours of radar (set it in the bar at the bottom) to see where storms tracked. Then turn on Rain / snow totals, just below, to see how much fell along those tracks, Weather stations to check what individual gauges measured, and SNOTEL for the mountain snow sites.</span></label>
     <div class="subwrap" data-for="lyRadar">
       <div class="sub"><span class="muted">opacity</span><input type="range" id="radarOpacity" min="0.2" max="1" step="0.05" value="0.6"></div>
+      <div class="sub" id="radSumChips"><button type="button" class="chip" data-sum="sum24h">Aggregated 24 hour radar</button><button type="button" class="chip" data-sum="sum12h">Aggregated 12 hour radar</button></div>
+      <div class="sub" id="radSumInfo" style="display:none"></div>
     </div>
 
     <label class="opt"><input type="checkbox" id="lyStations"> Weather stations</label>
@@ -671,7 +673,7 @@
   $('last').onclick = () => { pause(); show(frames.length - 1); };
   $('slider').oninput = () => { pause(); show(+$('slider').value); };
   $('span').onchange = () => { pause(); loadFrames(false); show(frames.length - 1); };
-  $('radarOpacity').oninput = e => radar.setOpacity(+e.target.value);
+  $('radarOpacity').oninput = e => { radar.setOpacity(+e.target.value); radSumOv.setOpacity(+e.target.value); };
   $('satOpacity').oninput = e => satOv.setOpacity(+e.target.value);
   // the timeline bar only exists while a loop is on
   function syncBar() {
@@ -682,7 +684,24 @@
     if (!on) pause();
     setTimeout(() => map.invalidateSize(), 50);
   }
-  $('lyRadar').onchange = e => { if (e.target.checked) { radar.addTo(map); show(frames.length - 1); } else map.removeLayer(radar); syncBar(); };
+  $('lyRadar').onchange = e => { if (e.target.checked) { radar.addTo(map); show(frames.length - 1); } else map.removeLayer(radar); showRadSum(); syncBar(); };
+  // aggregated radar: the pipeline's per-pixel sum of radar intensity (dBZ) over every scan of the last 12 or 24 h
+  // (accumulate.py radar_sum). A chip under Radar loop turns it on or off; while it is on it replaces the loop's frames.
+  const radSumOv = L.imageOverlay('', bounds(), { opacity: +$('radarOpacity').value, interactive: false, zIndex: 400 });
+  let radSum = '';
+  function showRadSum() {
+    const a = (data.radar_sum || []).find(x => x.key === radSum), on = $('lyRadar').checked, info = $('radSumInfo');
+    document.querySelectorAll('#radSumChips .chip').forEach(b => b.classList.toggle('on', b.dataset.sum === radSum));
+    if (a && on) { radSumOv.setUrl(BASE + a.file); if (!map.hasLayer(radSumOv)) radSumOv.addTo(map); if (map.hasLayer(radar)) map.removeLayer(radar); pause(); }
+    else { if (map.hasLayer(radSumOv)) map.removeLayer(radSumOv); if (on && !map.hasLayer(radar)) radar.addTo(map); }
+    info.style.display = radSum ? 'block' : 'none';
+    info.innerHTML = !radSum ? '' : !a ? '<div class="muted">not available yet</div>' :
+      '<div class="muted">' + a.start + ' – ' + a.end + ' · ' + a.scans + ' scans added</div>' +
+      legendHtml((data.sum_legend || []).map(l => [l.min, l.color]), v => v.toLocaleString()) +
+      '<div class="note" style="margin-top:18px">radar intensity (dBZ) added up over every scan, per pixel · not a rainfall amount · the loop is hidden while this is on</div>';
+  }
+  function setRadSum(k) { radSum = ['sum12h', 'sum24h'].includes(k) ? k : ''; showRadSum(); }
+  document.querySelectorAll('#radSumChips .chip').forEach(b => { b.onclick = () => setRadSum(radSum === b.dataset.sum ? '' : b.dataset.sum); });
   $('lySat').onchange = e => { if (e.target.checked) { satOv.addTo(map); (data.sat || []).forEach(preload); show(i); } else map.removeLayer(satOv); syncBar(); };
   document.addEventListener('keydown', e => {
     if (['SELECT', 'INPUT'].includes(e.target.tagName)) return;
@@ -3412,7 +3431,7 @@ void main() {
   });
 
   // ---------- refresh ----------
-  function applyData() { [radar, satOv, accum, fcst, fzBands, snodasOv, aqOv, smokeOv].forEach(l => l.setBounds(bounds())); if ($('lyAccum').checked) { renderAccumUI(); showAccum(); } loadFrames(true); }
+  function applyData() { [radar, radSumOv, satOv, accum, fcst, fzBands, snodasOv, aqOv, smokeOv].forEach(l => l.setBounds(bounds())); if ($('lyAccum').checked) { renderAccumUI(); showAccum(); } loadFrames(true); showRadSum(); }
   function refresh() {
     loadScript('frames.js', () => { const wasPlaying = !!timer; pause(); data = window.RADAR_DATA || data; applyData(); if (wasPlaying) play(); });
   }
@@ -3479,7 +3498,7 @@ void main() {
     d.selects = {}; DEF_SELECTS.forEach(id => { if ($(id)) d.selects[id] = $(id).value; });
     d.ranges = {}; DEF_RANGES.forEach(id => { if ($(id)) d.ranges[id] = $(id).value; });
     d.stWin = stWin; d.stMode = stMode; d.skiWin = skiWin; d.buoyMode = buoyMode; d.swLook = swLook;
-    d.snMode = snMode; d.snEl = snEl; d.snWin = snWin; d.snDepth = snDepth;
+    d.snMode = snMode; d.snEl = snEl; d.snWin = snWin; d.snDepth = snDepth; d.radSum = radSum;
     d.views = {}; d.views[window.REGION] = { c: [map.getCenter().lat, map.getCenter().lng], z: map.getZoom() };
     return d;
   }
@@ -3503,6 +3522,7 @@ void main() {
     const sm = d.stMode || (d.selects || {}).stModeSel;     // older saves kept the mode in a dropdown
     if (sm && sm !== stMode) setStMode(sm);
     if (d.buoyMode) setBuoyMode(d.buoyMode);
+    if (d.radSum != null) setRadSum(d.radSum);
     if (d.swLook) setSwLook(d.swLook);
     if (['stations', 'basins', 'both'].includes(d.snMode)) snMode = d.snMode;
     if (d.snEl) setSnEl(d.snEl);
@@ -3520,7 +3540,7 @@ void main() {
   // r = region, on = the layers switched on (all others off), at = lat,lng,zoom, b = basemap,
   // set = other settings that differ from the standard opening, as key:value pairs (stMode:snow,stWin:72)
   // BEGIN mapLink (tests/test_map_share.py runs this block under node)
-  const LINK_VARS = ['stWin', 'stMode', 'skiWin', 'buoyMode', 'swLook', 'snMode', 'snEl', 'snWin', 'snDepth'];
+  const LINK_VARS = ['stWin', 'stMode', 'skiWin', 'buoyMode', 'swLook', 'snMode', 'snEl', 'snWin', 'snDepth', 'radSum'];
   const linkName = id => id.replace(/^ly/, '').toLowerCase();
   function linkFromState(d, std, region) {
     const parts = ['r=' + encodeURIComponent(region)];

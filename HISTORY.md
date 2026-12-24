@@ -59,3 +59,17 @@ the state of open work is in `HANDOFF.md`.
   resting on one showed no card at 200 ms and the card at 500 ms; a click opened at once. 125 map tests pass.
 - Who decided: Chris asked for a small delay; Claude chose 350 ms.
 - Files: `map.html`, `HISTORY.md`.
+
+## 2026-12-24: aggregated 12 h and 24 h radar under Radar loop
+- What: two on/off chips under Radar loop, "Aggregated 24 hour radar" and "Aggregated 12 hour radar". Each shows the
+  per-pixel sum of radar intensity (dBZ) over every scan in the window: no echo adds 0, an echo adds its dBZ. No
+  rain-rate conversion, no time weighting. The 15-minute job builds both (`accumulate.radar_sum`, files
+  `frames/accum/sum12h.webp`, `sum24h.webp`; `frames.js` gains `radar_sum` and `sum_legend`). While a chip is on it
+  replaces the loop's frames. The choice is kept by saved defaults and shared links (`radSum`).
+- Why: Chris asked for it, as a literal sum of intensity rather than a rainfall estimate.
+- Judgment calls (Claude, not yet approved by Chris): echoes below 0 dBZ add 0; the colour bins (`SUM_BINS`, 20 to
+  4,000 summed dBZ, same for both windows); the loop is hidden while a sum shows. Ground clutter near the radars adds
+  up too, because nothing is filtered.
+- Checked: on the 144 real pnw scans of 23-24 Dec 2026 the sum matched a separate pixel-by-pixel loop at 3 pixels per
+  window (peak 5,101 in 24 h, 2,765 in 12 h); `tests/test_radar_sum.py`; 130 map tests pass.
+- Files: `accumulate.py`, `capture.py` (`write_manifest`), `map.html`, `tests/test_radar_sum.py`, `HISTORY.md`.

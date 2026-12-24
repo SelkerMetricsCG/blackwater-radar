@@ -4,6 +4,7 @@ transparent map overlays for the web map.
 
 Reads  frames/dbz/r<YYYYMMDD_HHMM>.png   (8-bit: value = dBZ + 32, 0 = no echo)
 Writes frames/accum/<window>.webp        RGBA overlay, same bounds as the radar
+       frames/accum/sum<N>h.webp         summed radar intensity (see radar_sum), 12 and 24 h
        frames/accum/meta.json            per-window label, span, scan count, peak
 
 dBZ -> rain rate uses Marshall-Palmer (Z = 200 R^1.6). Each scan counts until the
@@ -36,6 +37,16 @@ BINS = [
     (0.01, (185, 240, 185)), (0.10, (80, 200, 80)),  (0.25, (255, 240, 0)),
     (0.50, (255, 170, 0)),   (0.75, (255, 90, 0)),   (1.00, (220, 0, 0)),
     (1.50, (200, 0, 200)),   (2.00, (120, 0, 180)),  (3.00, (70, 0, 110)),
+]
+
+
+# summed radar intensity: total dBZ per pixel over the window -> RGB (pale = brief or light echoes,
+# dark = long or heavy). One 30 dBZ scan adds 30; scans come every 10 min, so 24 h of steady 30 dBZ is ~4,300.
+SUM_WINDOWS = [("sum12h", 12, "Last 12 hours"), ("sum24h", 24, "Last 24 hours")]
+SUM_BINS = [
+    (20, (214, 232, 245)),   (100, (158, 202, 225)), (250, (99, 172, 190)),
+    (500, (72, 160, 120)),   (1000, (190, 200, 70)), (1500, (240, 170, 50)),
+    (2000, (225, 100, 40)),  (3000, (190, 40, 50)),  (4000, (120, 20, 90)),
 ]
 
 
@@ -77,11 +88,27 @@ def accumulate(scans, hours):
     return total / 25.4, used
 
 
-def colorize(inches):
+def radar_sum(scans, hours):
+    """Per-pixel sum of radar intensity (dBZ) over the scans of the last `hours`: no echo adds 0, an echo adds its
+    dBZ (below 0 dBZ adds 0). No rain-rate conversion and no time weighting: every scan counts once."""
+    if not scans:
+        return None, []
+    end = scans[-1][0]
+    used = [s for s in scans if s[0] > end - dt.timedelta(hours=hours)]
+    total = None
+    for _, path in used:
+        a = np.asarray(Image.open(path).convert("L"), dtype=np.float32)
+        dbz = np.clip(a - 32.0, 0.0, None)
+        dbz[a == 0] = 0.0
+        total = dbz if total is None else total + dbz
+    return total, used
+
+
+def colorize(inches, bins=None):
     h, w = inches.shape
     rgb = np.zeros((h, w, 3), np.uint8)
     alpha = np.zeros((h, w), np.uint8)
-    for lo, color in BINS:
+    for lo, color in (bins or BINS):
         m = inches >= lo
         rgb[m] = color
         alpha[m] = 190
@@ -113,6 +140,21 @@ def build_all():
             "start": used[0][0].strftime("%a %I:%M %p"), "end": used[-1][0].strftime("%a %I:%M %p"),
             "scans": len(used), "peak_in": round(float(inches.max()), 2),
         }
+    sums = []
+    for key, hours, title in SUM_WINDOWS:
+        total, used = radar_sum(scans, hours)
+        if total is None:
+            continue
+        img = colorize(total, SUM_BINS)
+        img = img.resize((img.width * 2, img.height * 2), Image.NEAREST)
+        tmp = os.path.join(OUT_DIR, key + ".tmp.webp")
+        img.save(tmp, "WEBP", lossless=True, method=4)
+        os.replace(tmp, os.path.join(OUT_DIR, key + ".webp"))
+        sums.append({"key": key, "hours": hours, "title": title,
+                     "start": used[0][0].strftime("%a %I:%M %p"), "end": used[-1][0].strftime("%a %I:%M %p"),
+                     "scans": len(used), "peak": int(round(float(total.max())))})
+    meta["_sums"] = sums
+    meta["_sum_legend"] = [{"min": lo, "color": "#%02x%02x%02x" % c} for lo, c in SUM_BINS]
     meta["_legend"] = [{"min": lo, "color": "#%02x%02x%02x" % c} for lo, c in BINS]
     with open(os.path.join(OUT_DIR, "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=1)
