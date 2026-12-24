@@ -86,3 +86,21 @@ the state of open work is in `HANDOFF.md`.
   showed the label and saved it; the popup link dropped a second; Remove deleted it; the pin was still there after a
   reload; visible with the radar at opacity 1. 125 map tests pass. Long-press on a real phone is not checkable here.
 - Files: `map.html`, `HISTORY.md`.
+
+## 2026-12-24: SNOTEL popup shows a mini version of the NRCS plot
+- What: the SNOTEL station card now draws a 280 px copy of NRCS's period-of-record snow water equivalent plot: this water
+  year's daily line, the 1991-2020 median, lowest and highest year, NRCS's percentile shading and the median-peak mark, Oct 1
+  to Sep 30, with hover values. The link below it is unchanged. New module `snotel_wy.py` (hourly job, after stations).
+- Why: Chris asked for the station card to show a mini version of the figure on the official SNOTEL site.
+- How: NRCS's own statistics from the CSV behind each plot page (every 30 days, 60 stations a run) and daily values from the
+  AWDB API once a day. AWDB's default dates daily values one day earlier than the plot; `periodRef=START` matches it.
+- Checked: this year's values and medians equal those in NRCS's plot page and its report generator on three dates each at
+  Stevens Pass, Easy Pass (high), Miller Woods (low), Holland Meadows (stopped Dec 18) and Bear Saddle (missing days); Satus
+  Pass (short record) equals the plot, and the report has no 1991-2020 median for it. The statistics in the four regions'
+  files decode back to the downloaded CSVs without a difference. The plot was rendered on a page of its own for eight
+  stations. Not checked: the popup in the real map page (no `web/` in the worktree), and when AWDB posts the day's value.
+- Who decided: Chris asked for the mini plot. Claude, not yet approved by Chris: showing all of NRCS's shading in muted
+  colours; the period-of-record median where NRCS has no 1991-2020 one (as its plot does); the 30-day, 60-per-run and 6 AM
+  settings; two files per region; the plot in every SNOTEL region, although only Pacific Northwest links open the NRCS plot.
+- Files: `snotel_wy.py`, `capture.py`, `cloud.py`, `map.html`, `tests/test_snotel_wy.py`, `tests/test_map_snotel.py`,
+  `tests/fixtures/snotel_por_stevens_pass.csv`, `CLAUDE.md`, `HISTORY.md`.
