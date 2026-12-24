@@ -595,6 +595,17 @@
     cb.addEventListener('change', sync); sync();
   });
   document.querySelectorAll('.opt select').forEach(s => s.addEventListener('click', e => e.stopPropagation()));
+  // station markers open their popup on hover, but only once the pointer has rested on the marker for
+  // HOVER_MS, so sweeping the mouse across the map doesn't pop every station on the way. A click or tap
+  // still opens at once (Leaflet's own bindPopup click).
+  const HOVER_MS = 350;
+  function hoverPopup(m) {
+    let t = null;
+    const stop = () => { clearTimeout(t); t = null; };
+    m.on('mouseover', () => { stop(); t = setTimeout(() => { t = null; if (m._map && !m.isPopupOpen()) m.openPopup(); }, HOVER_MS); });
+    m.on('mouseout click remove', stop);
+  }
+
   // (?) next to a layer: hover shows the tip, a click or tap pins it open until the next click elsewhere
   document.querySelectorAll('.help').forEach(b => b.addEventListener('click', e => {
     e.preventDefault(); e.stopPropagation();
@@ -807,7 +818,7 @@
       }
       // hover (or tap) shows everything the station reports
       m.bindPopup(() => stationCard(s), { maxWidth: 300 });
-      m.on('mouseover', () => { if (!m.isPopupOpen()) m.openPopup(); });
+      hoverPopup(m);
       stLayer.addLayer(m);
     }
     labelStations();
@@ -978,7 +989,7 @@
           snLabels.push([m.getLatLng(), snLabel(v), null]);
         }
         m.bindPopup(() => snCard(s), { maxWidth: 320 });
-        m.on('mouseover', () => { if (!m.isPopupOpen()) m.openPopup(); });
+        hoverPopup(m);
         snLayer.addLayer(m);
       }
     }
@@ -2295,7 +2306,7 @@
         skiLabels.push([m.getLatLng(), lbl, null, mag <= 0]);
       }
       m.bindPopup(() => skiCard(a), { maxWidth: 340 });
-      m.on('mouseover', () => { if (!m.isPopupOpen()) m.openPopup(); });
+      hoverPopup(m);
       skiLayer.addLayer(m);
     }
     labelSki();
@@ -2561,7 +2572,7 @@
       n++;
       const m = L.marker([f.lat, f.lon], { icon: fireMarkerIcon(f), zIndexOffset: f.active ? 200 : 0 });
       m.bindPopup(() => fireCard(f), { maxWidth: 340 });
-      m.on('mouseover', () => { if (!m.isPopupOpen()) m.openPopup(); });
+      hoverPopup(m);
       fireLayer.addLayer(m);
       if (f.active) fireLabels.push([m.getLatLng(), f.name, null]);
     }
@@ -2779,7 +2790,7 @@
       const m = aqMarker(s, cat);
       if (cat >= 0) { n++; if (s.temp) nt++; aqLabels.push([m.getLatLng(), String(last.aqi), null]); }
       m.bindPopup(() => aqCard(s), { maxWidth: 300 });
-      m.on('mouseover', () => { if (!m.isPopupOpen()) m.openPopup(); });
+      hoverPopup(m);
       aqLayer.addLayer(m);
     }
     labelAq();

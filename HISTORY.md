@@ -49,3 +49,13 @@ the state of open work is in `HANDOFF.md`.
   map centred, no console errors); 125 map tests pass. The real permission prompt on a phone is not checkable here.
 - Who decided: Chris asked; Claude chose one fix per tap and the zoom level.
 - Files: `map.html`, `HISTORY.md`.
+
+## 2026-12-24: station popups wait for the pointer to rest
+- What: markers that open their card on hover (weather stations, SNOTEL, ski areas, fires, air-quality monitors) now
+  open it only after the pointer has stayed on the marker for 350 ms (`HOVER_MS`, one helper `hoverPopup`). Leaving
+  sooner cancels it. A click or tap still opens at once.
+- Why: Chris found that moving the mouse across the map popped every station it crossed.
+- Checked: locally in the in-app browser with weather stations on: brushing five markers at 60 ms each opened nothing;
+  resting on one showed no card at 200 ms and the card at 500 ms; a click opened at once. 125 map tests pass.
+- Who decided: Chris asked for a small delay; Claude chose 350 ms.
+- Files: `map.html`, `HISTORY.md`.
