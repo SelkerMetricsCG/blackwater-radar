@@ -11,15 +11,16 @@ Pushes and deploys: Chris runs them from Run-button blocks (format in `../CLAUDE
   (history for 179 of 258 pnw stations at 12:21; the rest fill in later runs). Seen in the browser: Stevens Pass "Dec 24: 12.2 in,
   median 12.8 in" with bands and median peak; Icicle Creek (no statistics yet) says so; Hozomeen Camp (no SWE sensor) has no plot;
   Bear Saddle's five missing October days stay a gap; with the files missing the card opens without a plot. Not seen: the
-  "Loading..." state (files load in under 0.3 s). OPEN: at phone width a tall card (any layer, worse with the plot) slides under
-  the Layers button and the zoom controls, hiding its title and close button; no popup sets `autoPanPadding`. Chris not yet asked.
+  "Loading..." state (files load in under 0.3 s). FIXED 2026-12-25 (`e0086ff`, deploy 88dc5fd2, Chris: "Fix it now"): at phone width
+  (<= 720 px) a card opens below the Layers button and the zoom and locate buttons hide while a card is open; seen on the live site.
 - LIVE 13:19 and checked on the live site: Avalanche Canada regions in the avalanche layer (`avcan.py`, `b18bc99`..`c19d697`,
   merged `e696c3d`, page live with deploy fcda9639, first data from the 13:04 hourly run: pnw 16 regions, imw 6, utco none).
   Rules, terms and judgment calls are in `CLAUDE.md` ("Avalanche Canada") and the `HISTORY.md` entry. Chris pasted the API terms
   (v1, 17 Dec 2026) and guidelines on 2026-12-24 and chose to show Special Public Avalanche Warnings. Key: Actions secret
   `AVCAN_API_KEY` (set 09:49; the two earlier keys are revoked) and `radar/avcan.env` (gitignored, holds the bare key).
-  Not checked: the click-anywhere readout in a browser (node tests only); a forecast past its expiry on the live page (most
-  expire 3 PM PST daily, the 4 PM issue replaces them: look once after 15:00); off-season answers. Chris has not ruled on the
+  Not checked: the click-anywhere readout in a browser (node tests only); a forecast past its expiry on the live page (looked
+  2026-12-25 16:29 PST: the new issue is stamped 15:00 PST and had already arrived, all 16 current, so the gap is at most
+  the ~25 min until the hourly run and was not caught); off-season answers. Chris has not ruled on the
   judgment calls (list in `HISTORY.md`), nor on spelling out "SPAW In Effect" (shown as published). Worktree
   `.claude/worktrees/avcan` (branch `feat/avcan`, merged) can be removed.
 - NWAC recent observations as pins (Chris asked 09:35): `snow/observations.py` exists but runs only with an approved

@@ -231,3 +231,15 @@ the state of open work is in `HANDOFF.md`.
 - Not checked: a phone; loop playback zoomed out; the wide 12/24 h sums on the live site (they need the shared
   archive to reach 90 % of the region's scan count, about 2 h after release); the measured R2 operation count.
 - Files: `HISTORY.md`, `HANDOFF.md`.
+
+## 2026-12-25: phone cards clear the top buttons
+- What: at phone width (<= 720 px) every popup card now stops just below the Layers button (`autoPanPaddingTopLeft` set on
+  Leaflet's popup defaults, measured from the button), and the zoom and locate buttons are hidden while a card is open
+  (`body.popopen`); computers are unchanged. Before, a tall card (worst: SNOTEL with the mini plot) slid under those
+  buttons and hid its title and close button.
+- Why / who: found in the 2026-12-24 SNOTEL plot check; Chris, 24 Dec 15:03: "Fix it now".
+- Checked: preview and live site at 375x812, Stevens Pass card top at 57 px (button ends at 53), close button visible,
+  zoom buttons hidden then back on close; desktop pad null and buttons shown; 600 tests pass (snow-terrain tests left out).
+  Live page equals `web/index.html`. Commit `e0086ff`, deploy 88dc5fd2 (approved 25 Dec ~16:25 PST).
+- Not seen: an expired Avalanche Canada forecast on the live page; at 16:29 PST all 16 pnw regions carried the new issue.
+- Files: `map.html`, `HANDOFF.md`, `HISTORY.md`.
