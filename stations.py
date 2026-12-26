@@ -7,6 +7,7 @@ Pulls the last ~25 hours from:
     increments, snow depth, snow water equivalent)
   * CoCoRaHS daily 24 h reports for central and western Washington counties
   * NWS airport observations (hourly precipitation)
+  * Reclamation AgriMet rain gauges (accumulators; the NWS feed relays these stations without precipitation)
 and writes data/stations.js  ->  window.STATIONS = {...}
 with totals for 1, 3, 6, 12 and 24 hour windows per station.
 New snow from depth sensors (SNOTEL, HADS SD) is newsnow.py's storm total.
@@ -240,6 +241,129 @@ def cocorahs(now, log):
     return out
 
 
+# ---------------------------------------------------------------- Reclamation AgriMet
+# api.weather.gov relays AgriMet stations' temperature and wind but not their rain gauge (Entiat Fish Hatchery,
+# 2026-12-26), so the accumulator (PC, inches) comes from Reclamation's own Hydromet service.
+AGRIMET_LIST = "https://www.usbr.gov/pn/agrimet/agrimetmap/usbr_map.json"
+AGRIMET_DATA = "https://www.usbr.gov/pn-bin/instant.pl?list=%s&start=%s&end=%s&format=csv"
+AGRIMET_PAGE = "https://www.usbr.gov/pn/agrimet/agrimetmap/"
+AGRIMET_CHUNK = 40           # stations per request: the service rejected one URL naming all 268 (3.3 kB)
+AGRIMET_FRESH_H = (-4, 2)    # newest report accepted from 4 h behind this run's clock to 2 h ahead of it (see agrimet)
+AGRIMET_START_MIN = 60       # a window's first reading may be at most this much older than the window's start
+AGRIMET_MAX_STEP = 1.0       # inches between consecutive readings; more is a refill or a fault, not rain (see agrimet)
+AGRIMET_MAX_FALL = 0.05      # inches; an accumulator that falls by more within the longest window gets no totals at all
+
+
+def agrimet(now, log):
+    """Precipitation totals from each AgriMet gauge's own 15-minute accumulator readings.
+
+    The service stamps each station in that station's clock (seen 2026-12-26: Idaho panhandle an hour behind Boise),
+    and nothing in the file says which, so no stamp is converted. A total is the newest reading minus the reading
+    w hours earlier by the same clock, both real readings; the window ends at the newest report, not at 'now'.
+    The run's clock is used only to drop gauges that have stopped reporting, with room for a clock an hour or two off.
+    Negative readings are missing-data codes (-7999 seen 2026-12-26) and are dropped. A window holding a rise of more
+    than AGRIMET_MAX_STEP between consecutive readings gets no total: on 2026-12-26 the Awbrey Park all-in-one sensor
+    (ABPO) rose 3.59 in in two hours, 1.41 in in one step, while the weighing gauge at the same site (ABRO) rose 0.04.
+    A gauge whose reading fell by more than AGRIMET_MAX_FALL in one step during the last 24 h gets no totals: an
+    accumulator only rises, and one that wanders (EORO, 2026-12-26: 8.88, 7.97 ... 7.25, 8.02 in over seven hours,
+    so its 12 h total was 1.32 in and its 24 h total 0.10) would show its own noise as rain. On that day 5 of 139
+    gauges fell by more than 0.05 in in a step; the rest stayed within 0.03."""
+    cache = _cache()
+    if "agrimet_meta" not in cache:
+        meta = {}
+        for f in json.loads(fetch(AGRIMET_LIST, timeout=60)).get("features", []):
+            try:
+                p = f["properties"]
+                lon, lat = (float(x) for x in f["geometry"]["coordinates"][:2])
+                sid = p["siteid"].strip().lower()
+            except (KeyError, TypeError, ValueError, AttributeError):
+                continue
+            if not sid.isalnum() or not in_window(lat, lon):
+                continue
+            try:
+                elev = round(float(p.get("elevation")) * 3.28084)
+            except (TypeError, ValueError):
+                elev = None
+            name = (p.get("title") or sid.upper()).replace(" Weather Station", "").strip()
+            meta[sid] = {"name": name, "lat": lat, "lon": lon, "elev": elev, "page": p.get("url") or ""}
+        cache["agrimet_meta"] = meta
+        _save_cache(cache)
+    meta = cache["agrimet_meta"]
+    ids = sorted(meta)
+    start = (now - dt.timedelta(days=2)).strftime("%Y-%m-%d")
+    end = (now + dt.timedelta(days=1)).strftime("%Y-%m-%d")
+    series = collections.defaultdict(list)
+    for i in range(0, len(ids), AGRIMET_CHUNK):
+        if i:
+            time.sleep(3)
+        q = ",".join("%s pc" % s for s in ids[i:i + AGRIMET_CHUNK])
+        try:
+            txt = fetch(AGRIMET_DATA % (urllib.parse.quote(q), start, end), timeout=60).decode("utf-8", "ignore")
+        except Exception as e:  # noqa: BLE001
+            log("agrimet request %d failed: %r" % (i // AGRIMET_CHUNK, e))
+            continue
+        rows = list(csv.reader(io.StringIO(txt)))
+        if not rows or rows[0][0].strip().lower() != "datetime":
+            log("agrimet request %d: not a data table" % (i // AGRIMET_CHUNK))
+            continue
+        cols = [(k, h.strip().lower()[:-3]) for k, h in enumerate(rows[0]) if h.strip().lower().endswith("_pc")]
+        for r in rows[1:]:
+            try:
+                t = dt.datetime.strptime(r[0].strip(), "%Y-%m-%d %H:%M")
+            except (ValueError, IndexError):
+                continue
+            for k, sid in cols:
+                try:
+                    v = float(r[k])          # before touching the defaultdict: a blank must not create an empty series
+                except (ValueError, IndexError):
+                    continue
+                if v >= 0:
+                    series[sid].append((t, v))
+    out = []
+    for sid, s in series.items():
+        if sid not in meta:
+            continue
+        s.sort()
+        last_t, last_v = s[-1]
+        ahead = (last_t - now).total_seconds() / 3600.0
+        if not AGRIMET_FRESH_H[0] <= ahead <= AGRIMET_FRESH_H[1]:
+            continue
+        jumps = [b[0] for a, b in zip(s, s[1:]) if b[1] - a[1] > AGRIMET_MAX_STEP]
+        t24 = last_t - dt.timedelta(hours=max(WINDOWS))
+        wanders = any(a[1] - b[1] > AGRIMET_MAX_FALL and b[0] > t24 for a, b in zip(s, s[1:]))
+        precip = {}
+        for w in WINDOWS:
+            t0 = last_t - dt.timedelta(hours=w)
+            before = [(t, v) for t, v in s if t <= t0]
+            if wanders or not before or (t0 - before[-1][0]).total_seconds() > AGRIMET_START_MIN * 60:
+                precip[w] = None
+            elif any(t > before[-1][0] for t in jumps):
+                precip[w] = None
+            else:
+                precip[w] = round(max(0.0, last_v - before[-1][1]), 2)
+        m = meta[sid]
+        out.append({"id": sid.upper(), "name": m["name"], "src": "AgriMet", "lat": m["lat"], "lon": m["lon"], "elev": m.get("elev"),
+                    "precip": precip, "snow": {}, "swe": {}, "link": AGRIMET_PAGE + m["page"] if m.get("page") else None})
+    log("agrimet: %d of %d stations reporting" % (len(out), len(ids)))
+    return out
+
+
+def merge_agrimet(stations):
+    """An AgriMet gauge that the NWS feed also carries (same id) is one dot: its precipitation joins the NWS record,
+    marked `psrc`. NWS precipitation, where the feed has any, is left alone. Other AgriMet gauges stay their own dot."""
+    nws = {s["id"]: s for s in stations if s.get("src") == "NWS"}
+    out = []
+    for s in stations:
+        if s.get("src") == "AgriMet" and s["id"] in nws:
+            n = nws[s["id"]]
+            if not any(v is not None for v in n["precip"].values()):
+                n["precip"] = s["precip"]
+                n["psrc"] = "AgriMet"
+            continue
+        out.append(s)
+    return out
+
+
 # ---------------------------------------------------------------- NWS observation network
 def nws_station_list(log):
     """All NWS API stations inside the map window (cached weekly) -> {id: {name, lat, lon, elev}}"""
@@ -359,11 +483,12 @@ def asos(now, log):   # kept for the build() call list
 def build(log=print):
     now = dt.datetime.now().replace(second=0, microsecond=0)
     stations = []
-    for fn in (snotel, hads, cocorahs, asos):
+    for fn in (snotel, hads, cocorahs, asos, agrimet):
         try:
             stations.extend(fn(now, log))
         except Exception as e:  # noqa: BLE001
             log("%s FAILED: %r" % (fn.__name__, e))
+    stations = merge_agrimet(stations)
     # drop stations with nothing to show; drop implausible totals (sensor resets, bad decodes)
     keep = []
     for s in stations:

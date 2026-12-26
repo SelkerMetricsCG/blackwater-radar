@@ -243,3 +243,29 @@ the state of open work is in `HANDOFF.md`.
   Live page equals `web/index.html`. Commit `e0086ff`, deploy 88dc5fd2 (approved 25 Dec ~16:25 PST).
 - Not seen: an expired Avalanche Canada forecast on the live page; at 16:29 PST all 16 pnw regions carried the new issue.
 - Files: `map.html`, `HANDOFF.md`, `HISTORY.md`.
+
+## 2026-12-26: AgriMet rain gauges in the weather-stations layer
+- What: `stations.agrimet` pulls the precipitation accumulator of every Reclamation AgriMet station in the region window
+  from Reclamation's Hydromet service (`instant.pl`, 3 requests a run for pnw) and `merge_agrimet` puts it on the NWS
+  record of the same station where there is one; the others become their own dots. Station card credits "Reclamation
+  AgriMet" and says the totals run to the gauge's newest reading.
+- Why / who: Chris, 26 Dec 15:35: Entiat Fish Hatchery (EFHW) shows precipitation on weather.gov's station page but only
+  temperature on the map. Cause: `api.weather.gov` carries no precipitation field for AgriMet stations (EFHW's
+  observations have temperature, wind, humidity, `precipitationLast3Hours` null); weather.gov's page reads Synoptic.
+- Checked: EFHW from the new code at 15:40 PST: 1 h 0.01, 3 h 0.02, 6 h 0.11, 24 h 0.39 in, the same as weather.gov's
+  3:00 pm row (0.01 / 0.02 / 0.11 / 0.39). Live pull for pnw: 99 of 118 stations reporting, 95 with totals; merged
+  with the live `stations.js`: 5 join an NWS record (all 5 had no precipitation), 94 new dots. Card seen in a local
+  build with the values injected into the page (EFHW and a stand-alone dot; station-page link answers 200). 608 tests
+  pass; the 3 `test_snow_terrain.py` failures are the known local-only ones.
+- Judgment calls by the agent, not yet approved by Chris: (1) all AgriMet stations in the window, not only EFHW, so
+  about 94 new precipitation-only dots in pnw, mostly Oregon and Idaho; (2) the window ends at the gauge's newest
+  reading (15 to 60 min old), because the service's stamps are in each station's own clock and are never converted;
+  (3) a window's first reading may be up to 60 min older than the window's start, else no total; (4) no total for a
+  window holding a rise over 1.0 in between consecutive readings (ABPO, Awbrey Park all-in-one sensor: +3.59 in in two
+  hours beside ABRO's +0.04); (5) no totals for a gauge that fell more than 0.05 in in a step in the last 24 h (EORO,
+  CHVO, MRSO that day); (6) stand-alone dots show no report time. Gauge jitter of 0.01 to 0.06 in remains: 16 of 95
+  stations had a shorter window a few hundredths above a longer one (largest DTRO, 12 h 0.83 vs 24 h 0.77).
+- Not checked: a run on GitHub Actions (whether usbr.gov answers its runners); regions other than pnw; summer, when
+  the stations' clocks may or may not move to daylight time (the totals do not depend on it, the freshness test has
+  2 h of room).
+- Files: `stations.py`, `map.html`, `tests/test_stations.py`, `CLAUDE.md`, `HANDOFF.md`, `HISTORY.md`.

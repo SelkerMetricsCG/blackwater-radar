@@ -155,6 +155,14 @@ npx wrangler deploy      # Worker "radar": ./web plus site_worker.js; Node must 
   out of any grep whose output is shown.
 - Station windows (`stations.py WINDOWS = [1, 3, 6, 12, 24]`) are shared by every station source, the
   interpolation (`interp.py`) and the map's window chips.
+- AgriMet precipitation (`stations.agrimet`, 2026-12-26): `api.weather.gov` relays Reclamation's AgriMet stations with
+  temperature and wind but no rain gauge; weather.gov's own station pages get it from Synoptic (paid, not used). The
+  accumulator (PC, inches, 15 min) comes from Reclamation's Hydromet service, `usbr.gov/pn-bin/instant.pl?list=<id> pc,...`
+  (40 stations a request; station list `usbr.gov/pn/agrimet/agrimetmap/usbr_map.json`, kept in `station_meta_cache.json`).
+  Each station is stamped in its own clock and the file does not say which, so stamps are never converted: a total is the
+  newest reading minus the reading w hours earlier, and the window ends at the gauge's newest report. A gauge the NWS feed
+  also has (same id) keeps one dot, marked `psrc: "AgriMet"`; the rest are their own dots (`src: "AgriMet"`, precipitation
+  only, no report time). Guards and what set them are in the function's docstring. Data are preliminary (Reclamation's notice).
 - SNOTEL is pulled once per hourly run by `snotel.py` (74 h hourly incl. soil sensors, SCAN soil sites, BC automated
   pillows daily); `stations.py` takes its records from there. New snow from any depth sensor is `newsnow.py`'s storm
   total; its parameters are in `snotel_config.yaml`, the method check in `snotel_check/` (method card `METHOD.md`),
