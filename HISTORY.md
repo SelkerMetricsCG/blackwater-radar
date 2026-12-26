@@ -269,3 +269,18 @@ the state of open work is in `HANDOFF.md`.
   the stations' clocks may or may not move to daylight time (the totals do not depend on it, the freshness test has
   2 h of room).
 - Files: `stations.py`, `map.html`, `tests/test_stations.py`, `CLAUDE.md`, `HANDOFF.md`, `HISTORY.md`.
+
+## 2026-12-26: HADS gauges join the NWS dot of the same station
+- What: `merge_agrimet` became `merge_into_nws`: a HADS record whose id the NWS feed also carries is folded into the
+  NWS record (precipitation, snow, swe, depth; `psrc: "HADS"`), so the station is one dot. The card says "precipitation
+  from NOAA HADS". A HADS gauge stays its own dot where the NWS record already has precipitation (none today).
+- Why / who: the live pnw file held 54 ids twice, an NWS dot with temperature (hollow under Precipitation) on top of a
+  HADS dot with the gauge. Outside airports the NWS feed has no precipitation: 0 of 322 stations, none in a sample of 24.
+  Chris, 26 Dec 15:51: "Merge them ... push and deploy"; written by a Sonnet agent at his request, reviewed here.
+- Checked: on the live `stations.js` of 15:11 PST plus the AgriMet pull: 1370 + 99 records -> 1410, no id twice, 54 NWS
+  records marked HADS with precipitation identical to their HADS record, 3 of them carrying depth or snow, no HADS id
+  lost. 610 tests pass (3 known local-only failures).
+- Judgment calls not yet approved: the merged dot keeps the NWS report time and the weather.gov link, so the HADS
+  report time and the water.noaa.gov gauge link are gone for those 54.
+- Not checked: the HADS card line in a browser (one branch added to the AgriMet line that was seen); other regions.
+- Files: `stations.py`, `map.html`, `tests/test_stations.py`, `CLAUDE.md`, `HANDOFF.md`, `HISTORY.md`.

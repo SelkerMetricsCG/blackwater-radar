@@ -79,7 +79,40 @@ def test_agrimet_precip_joins_the_nws_record_of_the_same_station():
     nws2 = {"id": "KEAT", "src": "NWS", "precip": {1: 0.0}, "snow": {}, "swe": {}}
     ag = {"id": "EFHW", "src": "AgriMet", "precip": {24: 0.39}, "snow": {}, "swe": {}}
     alone = {"id": "XXXW", "src": "AgriMet", "precip": {24: 0.1}, "snow": {}, "swe": {}}
-    out = stations.merge_agrimet([nws, nws2, ag, alone])
+    out = stations.merge_into_nws([nws, nws2, ag, alone])
     assert [(s["id"], s["src"]) for s in out] == [("EFHW", "NWS"), ("KEAT", "NWS"), ("XXXW", "AgriMet")]
     assert out[0]["precip"] == {24: 0.39} and out[0]["psrc"] == "AgriMet" and out[0]["temp"] == {"now": 31}
     assert "psrc" not in out[1]
+
+
+def test_hads_record_joins_the_nws_record_of_the_same_station():
+    def rec(sid, src, precip, **kw):
+        return dict({"id": sid, "name": sid + " " + src, "src": src, "precip": precip, "snow": {}, "swe": {}}, **kw)
+
+    nws = rec("GRWW1", "NWS", {}, lat=47.0, lon=-121.0, elev=900, temp={"now": 31}, wind={"spd": 3}, rh=80, last="1:00 PM")
+    hads = rec("GRWW1", "HADS", {24: 0.5}, lat=47.001, lon=-121.001, elev=905, snow={24: 2.0}, swe={24: 0.2}, depth=14,
+               last="12:00 PM")
+    wet = rec("KEAT", "NWS", {1: 0.0})                       # NWS has its own rain: both stay, neither touched
+    wet_h = rec("KEAT", "HADS", {24: 0.7}, depth=3)
+    snowy = rec("SNOW1", "NWS", {}, temp={"now": 20})        # a HADS gauge with no rain numbers still brings its snow
+    snowy_h = rec("SNOW1", "HADS", {1: None, 24: None}, depth=30)
+    alone = rec("XXXW1", "HADS", {24: 0.1})
+    out = stations.merge_into_nws([hads, wet_h, snowy_h, alone, nws, wet, snowy])
+    by = {(s["id"], s["src"]): s for s in out}
+    assert sorted(by) == [("GRWW1", "NWS"), ("KEAT", "HADS"), ("KEAT", "NWS"), ("SNOW1", "NWS"), ("XXXW1", "HADS")]
+    assert len(out) == 5
+    assert by["GRWW1", "NWS"] == rec("GRWW1", "NWS", {24: 0.5}, lat=47.0, lon=-121.0, elev=900, temp={"now": 31}, wind={"spd": 3},
+                                     rh=80, last="1:00 PM", snow={24: 2.0}, swe={24: 0.2}, depth=14, psrc="HADS")
+    assert by["KEAT", "NWS"] == rec("KEAT", "NWS", {1: 0.0})
+    assert by["KEAT", "HADS"] == rec("KEAT", "HADS", {24: 0.7}, depth=3)
+    assert by["SNOW1", "NWS"] == rec("SNOW1", "NWS", {}, temp={"now": 20}, depth=30)
+    assert by["XXXW1", "HADS"] == rec("XXXW1", "HADS", {24: 0.1})
+
+
+def test_hads_is_applied_before_agrimet_on_the_same_station():
+    nws = {"id": "EFHW", "src": "NWS", "precip": {}, "snow": {}, "swe": {}}
+    ag = {"id": "EFHW", "src": "AgriMet", "precip": {24: 0.39}, "snow": {}, "swe": {}}
+    hads = {"id": "EFHW", "src": "HADS", "precip": {24: 0.41}, "snow": {}, "swe": {}}
+    out = stations.merge_into_nws([ag, nws, hads])
+    assert [s["src"] for s in out] == ["NWS"]
+    assert out[0]["precip"] == {24: 0.41} and out[0]["psrc"] == "HADS"

@@ -348,20 +348,31 @@ def agrimet(now, log):
     return out
 
 
-def merge_agrimet(stations):
-    """An AgriMet gauge that the NWS feed also carries (same id) is one dot: its precipitation joins the NWS record,
-    marked `psrc`. NWS precipitation, where the feed has any, is left alone. Other AgriMet gauges stay their own dot."""
+def merge_into_nws(stations):
+    """A HADS or AgriMet gauge that the NWS feed also carries (same id) is one dot: its numbers join the NWS record,
+    and `psrc` says whose precipitation it is. NWS precipitation, where the feed has any, is left alone; then a HADS
+    record stays its own dot (its numbers would be lost), an AgriMet record is dropped. HADS also brings snow, swe and
+    depth, and goes first, so AgriMet only fills what is still empty. Gauges with no NWS twin stay as they are."""
     nws = {s["id"]: s for s in stations if s.get("src") == "NWS"}
-    out = []
-    for s in stations:
-        if s.get("src") == "AgriMet" and s["id"] in nws:
+    wet = lambda r: any(v is not None for v in r["precip"].values())  # noqa: E731
+    merged = set()
+    for src in ("HADS", "AgriMet"):
+        for s in stations:
+            if s.get("src") != src or s["id"] not in nws:
+                continue
             n = nws[s["id"]]
-            if not any(v is not None for v in n["precip"].values()):
-                n["precip"] = s["precip"]
-                n["psrc"] = "AgriMet"
-            continue
-        out.append(s)
-    return out
+            if not wet(n):
+                if wet(s):
+                    n["precip"] = s["precip"]
+                    n["psrc"] = src
+            elif src == "HADS":
+                continue
+            if src == "HADS":
+                for k in ("snow", "swe", "depth"):
+                    if s.get(k) not in (None, {}):
+                        n[k] = s[k]
+            merged.add(id(s))
+    return [s for s in stations if id(s) not in merged]
 
 
 # ---------------------------------------------------------------- NWS observation network
@@ -488,7 +499,7 @@ def build(log=print):
             stations.extend(fn(now, log))
         except Exception as e:  # noqa: BLE001
             log("%s FAILED: %r" % (fn.__name__, e))
-    stations = merge_agrimet(stations)
+    stations = merge_into_nws(stations)
     # drop stations with nothing to show; drop implausible totals (sensor resets, bad decodes)
     keep = []
     for s in stations:

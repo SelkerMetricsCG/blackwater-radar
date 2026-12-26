@@ -162,7 +162,10 @@ npx wrangler deploy      # Worker "radar": ./web plus site_worker.js; Node must 
   Each station is stamped in its own clock and the file does not say which, so stamps are never converted: a total is the
   newest reading minus the reading w hours earlier, and the window ends at the gauge's newest report. A gauge the NWS feed
   also has (same id) keeps one dot, marked `psrc: "AgriMet"`; the rest are their own dots (`src: "AgriMet"`, precipitation
-  only, no report time). Guards and what set them are in the function's docstring. Data are preliminary (Reclamation's notice).
+  only, no report time). The same merge (`stations.merge_into_nws`) folds a HADS gauge into the NWS record of the same
+  id (`psrc: "HADS"`, with its snow, swe and depth): 54 pnw stations were drawn twice before 2026-12-26. Outside airports
+  the NWS feed has no precipitation at all, so a non-airport NWS dot has precipitation only through one of these two.
+  Guards and what set them are in the function's docstring. Data are preliminary (Reclamation's notice).
 - SNOTEL is pulled once per hourly run by `snotel.py` (74 h hourly incl. soil sensors, SCAN soil sites, BC automated
   pillows daily); `stations.py` takes its records from there. New snow from any depth sensor is `newsnow.py`'s storm
   total; its parameters are in `snotel_config.yaml`, the method check in `snotel_check/` (method card `METHOD.md`),

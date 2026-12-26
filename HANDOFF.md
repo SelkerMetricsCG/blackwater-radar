@@ -41,7 +41,8 @@ Pushes and deploys: Chris runs them from Run-button blocks (format in `../CLAUDE
   2026-12-24 "built, not released" entry, mainly half resolution outside the region window, no RainViewer fallback
   there, and blank offshore beyond radar range looking like no rain.
 - 2026-12-26: AgriMet rain gauges added to the weather-stations layer (`stations.agrimet`; Chris: Entiat Fish Hatchery had
-  precipitation on weather.gov, none on the map). Committed, NOT yet pushed or deployed. After the push, check the next
+  precipitation on weather.gov, none on the map), and HADS gauges folded into the NWS dot of the same id (54 pnw stations
+  were drawn twice; Chris: "Merge them"). Pushed and deployed 2026-12-26. Still to check: the next
   hourly run's log for `agrimet: N of M stations reporting` (usbr.gov has not been tried from GitHub's runners) and EFHW
   on the live map against weather.gov. Six judgment calls wait for Chris in the `HISTORY.md` entry (all AgriMet stations,
   not only EFHW; the jump and wander guards).
