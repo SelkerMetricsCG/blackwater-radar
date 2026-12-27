@@ -252,6 +252,8 @@ AGRIMET_FRESH_H = (-4, 2)    # newest report accepted from 4 h behind this run's
 AGRIMET_START_MIN = 60       # a window's first reading may be at most this much older than the window's start
 AGRIMET_MAX_STEP = 1.0       # inches between consecutive readings; more is a refill or a fault, not rain (see agrimet)
 AGRIMET_MAX_FALL = 0.05      # inches; an accumulator that falls by more within the longest window gets no totals at all
+AGRIMET_STATES = {"WA", "OR", "ID", "MT", "UT", "NV", "CO", "WY", "CA"}   # states in Reclamation's station list, 2026-12-26
+AGRIMET_BUDGET_S = 150       # no new data request after this long: usbr.gov is slow from GitHub's runners
 
 
 def agrimet(now, log):
@@ -267,11 +269,22 @@ def agrimet(now, log):
     A gauge whose reading fell by more than AGRIMET_MAX_FALL in one step during the last 24 h gets no totals: an
     accumulator only rises, and one that wanders (EORO, 2026-12-26: 8.88, 7.97 ... 7.25, 8.02 in over seven hours,
     so its 12 h total was 1.32 in and its 24 h total 0.10) would show its own noise as rain. On that day 5 of 139
-    gauges fell by more than 0.05 in in a step; the rest stayed within 0.03."""
+    gauges fell by more than 0.05 in in a step; the rest stayed within 0.03.
+
+    usbr.gov is slow from GitHub's runners (first live runs, 2026-12-26: 3 pnw requests took 6 min and one failed after two
+    60 s timeouts; ne, with no AgriMet stations, spent 2 min failing on the station list). So: nothing is fetched for a
+    region without AgriMet states, requests get one 45 s try, failures one more after the rest, all within AGRIMET_BUDGET_S."""
+    if not AGRIMET_STATES & set(region.cfg()["states"]):
+        return []
     cache = _cache()
     if "agrimet_meta" not in cache:
         meta = {}
-        for f in json.loads(fetch(AGRIMET_LIST, timeout=60)).get("features", []):
+        try:
+            features = json.loads(fetch(AGRIMET_LIST, timeout=45, tries=1)).get("features", [])
+        except Exception as e:  # noqa: BLE001
+            log("agrimet station list failed: %r" % e)          # not cached: the next run asks again
+            return []
+        for f in features:
             try:
                 p = f["properties"]
                 lon, lat = (float(x) for x in f["geometry"]["coordinates"][:2])
@@ -293,19 +306,31 @@ def agrimet(now, log):
     start = (now - dt.timedelta(days=2)).strftime("%Y-%m-%d")
     end = (now + dt.timedelta(days=1)).strftime("%Y-%m-%d")
     series = collections.defaultdict(list)
-    for i in range(0, len(ids), AGRIMET_CHUNK):
-        if i:
+    chunks = [ids[i:i + AGRIMET_CHUNK] for i in range(0, len(ids), AGRIMET_CHUNK)]
+    queue = collections.deque((n, False) for n in range(len(chunks)))         # (request number, is the retry)
+    t_start, asked, done = time.monotonic(), 0, 0
+    while queue:
+        if time.monotonic() - t_start >= AGRIMET_BUDGET_S:
+            log("agrimet: time budget spent, %d of %d requests done" % (done, len(chunks)))
+            break
+        if asked:
             time.sleep(3)
-        q = ",".join("%s pc" % s for s in ids[i:i + AGRIMET_CHUNK])
+        asked += 1
+        n, again = queue.popleft()
+        q = ",".join("%s pc" % s for s in chunks[n])
         try:
-            txt = fetch(AGRIMET_DATA % (urllib.parse.quote(q), start, end), timeout=60).decode("utf-8", "ignore")
+            txt = fetch(AGRIMET_DATA % (urllib.parse.quote(q), start, end), timeout=45, tries=1).decode("utf-8", "ignore")
+            rows = list(csv.reader(io.StringIO(txt)))
+            if not rows or rows[0][0].strip().lower() != "datetime":
+                raise ValueError("not a data table")
         except Exception as e:  # noqa: BLE001
-            log("agrimet request %d failed: %r" % (i // AGRIMET_CHUNK, e))
+            log("agrimet request %d failed: %r" % (n, e))
+            if not again:
+                queue.append((n, True))
             continue
-        rows = list(csv.reader(io.StringIO(txt)))
-        if not rows or rows[0][0].strip().lower() != "datetime":
-            log("agrimet request %d: not a data table" % (i // AGRIMET_CHUNK))
-            continue
+        done += 1
+        if again:
+            log("agrimet request %d recovered on retry" % n)
         cols = [(k, h.strip().lower()[:-3]) for k, h in enumerate(rows[0]) if h.strip().lower().endswith("_pc")]
         for r in rows[1:]:
             try:

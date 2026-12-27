@@ -284,3 +284,15 @@ the state of open work is in `HANDOFF.md`.
   report time and the water.noaa.gov gauge link are gone for those 54.
 - Not checked: the HADS card line in a browser (one branch added to the AgriMet line that was seen); other regions.
 - Files: `stations.py`, `map.html`, `tests/test_stations.py`, `CLAUDE.md`, `HANDOFF.md`, `HISTORY.md`.
+
+## 2026-12-26: AgriMet requests get a retry and a time budget
+- What: `stations.agrimet` asks nothing in a region with no AgriMet state (`AGRIMET_STATES`), gives each request one
+  45 s try, retries a failed request once after the others, and starts no request after 150 s (`AGRIMET_BUDGET_S`).
+  A failed station-list fetch logs and returns nothing instead of raising. Written by a Sonnet agent, reviewed here.
+- Why: the first live run (hourly 52028947187, 16:04 PST, commit `4c56e8c`): pnw's AgriMet step took 6 min and one of
+  three requests timed out, 69 of 118 stations reporting instead of about 99; ne, which has no AgriMet stations, spent
+  2 min failing on the station list; sierra, utco, imw took 6 to 10 s (41/60, 50/82, 72/117 reporting).
+- Checked: EFHW on the live 16:13 file: `psrc` AgriMet, 24 h 0.39 in. 615 tests pass (3 known local-only failures). One
+  pull from the PC at 16:45: request 0 timed out, recovered on the retry, 99 of 118 reporting.
+- Not checked: a GitHub run on this commit.
+- Files: `stations.py`, `tests/test_stations.py`, `CLAUDE.md`, `HISTORY.md`.

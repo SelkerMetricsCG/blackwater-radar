@@ -74,6 +74,83 @@ def test_agrimet_totals_are_differences_of_the_gauge_own_readings(monkeypatch):
     assert out["GAP1"]["precip"] == {1: 0.1, 3: None, 6: None, 12: None, 24: None}
 
 
+def test_agrimet_fetches_nothing_in_a_region_without_agrimet_states(monkeypatch):
+    # 2026-12-26: the ne job waited two minutes on a station list that holds nothing for it
+    def never(*a, **k):
+        raise AssertionError("fetched " + str(a))
+
+    monkeypatch.setattr(stations.region, "cfg", lambda: {"states": ["ME", "VT", "NH", "RI", "MA", "CT", "NY"]})
+    monkeypatch.setattr(stations, "_cache", lambda: {"_t": 0})
+    monkeypatch.setattr(stations, "fetch", never)
+    assert stations.agrimet(dt.datetime(2026, 12, 26, 15, 37), lambda *a: None) == []
+
+
+def _agrimet_slow(monkeypatch, fails, took):
+    """Three stations, one a request. fails: {id: times its request times out first}; took: seconds each request takes.
+    Returns (ids in the output, ids in the order asked, fetch keyword sets, log lines)."""
+    now = dt.datetime(2026, 12, 26, 15, 37)
+    hourly = [(h, 12.10 - 0.01 * h) for h in range(0, 30)]
+    meta = {s: {"name": s, "lat": 47.0, "lon": -120.0, "elev": 1000, "page": ""} for s in ("aaaa", "bbbb", "cccc")}
+    clock, asked, kws, lines, left = [1000.0], [], [], [], dict(fails)
+
+    def fetch(url, **kw):
+        sid = url.split("list=")[1].split("%20")[0]
+        asked.append(sid)
+        kws.append(kw)
+        clock[0] += took
+        if left.get(sid, 0):
+            left[sid] -= 1
+            raise TimeoutError("timed out")
+        return _agrimet_csv(now, {sid: (0, 37, hourly)}).encode()
+
+    def sleep(s):
+        clock[0] += s
+
+    monkeypatch.setattr(stations, "AGRIMET_CHUNK", 1)
+    monkeypatch.setattr(stations, "_cache", lambda: {"_t": time.time(), "agrimet_meta": meta})
+    monkeypatch.setattr(stations, "fetch", fetch)
+    monkeypatch.setattr(stations.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(stations.time, "sleep", sleep)
+    out = stations.agrimet(now, lines.append)
+    return sorted(r["id"] for r in out), asked, kws, lines
+
+
+def test_agrimet_retries_a_failed_request_after_all_the_others(monkeypatch):
+    out, asked, kws, lines = _agrimet_slow(monkeypatch, {"aaaa": 1}, took=1)
+    assert out == ["AAAA", "BBBB", "CCCC"]
+    assert asked == ["aaaa", "bbbb", "cccc", "aaaa"]
+    assert kws == [{"timeout": 45, "tries": 1}] * 4
+    assert any("request 0 failed" in s for s in lines) and any("request 0 recovered" in s for s in lines)
+
+
+def test_agrimet_retries_a_failed_request_only_once(monkeypatch):
+    out, asked, _, lines = _agrimet_slow(monkeypatch, {"aaaa": 5}, took=1)
+    assert out == ["BBBB", "CCCC"]
+    assert asked == ["aaaa", "bbbb", "cccc", "aaaa"]
+    assert sum("request 0 failed" in s for s in lines) == 2
+
+
+def test_agrimet_stops_asking_when_the_time_budget_is_spent(monkeypatch):
+    out, asked, _, lines = _agrimet_slow(monkeypatch, {}, took=stations.AGRIMET_BUDGET_S + 1)
+    assert out == ["AAAA"]
+    assert asked == ["aaaa"]
+    assert [s for s in lines if "budget" in s] == ["agrimet: time budget spent, 1 of 3 requests done"]
+
+
+def test_agrimet_station_list_failure_returns_nothing_and_caches_nothing(monkeypatch):
+    def down(url, **kw):
+        assert url == stations.AGRIMET_LIST and kw == {"timeout": 45, "tries": 1}
+        raise TimeoutError("timed out")
+
+    saved, lines = [], []
+    monkeypatch.setattr(stations, "_cache", lambda: {"_t": 0})
+    monkeypatch.setattr(stations, "_save_cache", saved.append)
+    monkeypatch.setattr(stations, "fetch", down)
+    assert stations.agrimet(dt.datetime(2026, 12, 26, 15, 37), lines.append) == []
+    assert not saved
+    assert len(lines) == 1 and lines[0].startswith("agrimet station list failed: ")
+
+
 def test_agrimet_precip_joins_the_nws_record_of_the_same_station():
     nws = {"id": "EFHW", "src": "NWS", "precip": {}, "snow": {}, "swe": {}, "temp": {"now": 31}}
     nws2 = {"id": "KEAT", "src": "NWS", "precip": {1: 0.0}, "snow": {}, "swe": {}}
