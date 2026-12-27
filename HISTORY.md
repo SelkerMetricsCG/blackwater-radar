@@ -296,3 +296,10 @@ the state of open work is in `HANDOFF.md`.
   pull from the PC at 16:45: request 0 timed out, recovered on the retry, 99 of 118 reporting.
 - Not checked: a GitHub run on this commit.
 - Files: `stations.py`, `tests/test_stations.py`, `CLAUDE.md`, `HISTORY.md`.
+
+## 2026-12-26: AgriMet and the HADS merge checked on live data
+- Checked: hourly run 52035526193 (17:04 PST, `c8af59e`). pnw file of 17:16: 1431 stations, no id twice (54 at 16:13),
+  67 NWS records carrying HADS precipitation, 5 carrying AgriMet, 91 stand-alone AgriMet dots; EFHW 24 h 0.38 in;
+  GRWW1 one NWS record with HADS totals. Log: pnw 99 of 118 AgriMet stations, imw 72 of 117, sierra 41 of 60, ne asked
+  nothing, utco 50 of 82 with request 2 timing out on both tries (the retry did not save it).
+- Files: `HANDOFF.md`, `HISTORY.md`.
