@@ -906,10 +906,10 @@
     const wins = stData.windows || [];
     let rows = '';
     for (const [key, label] of [['precip', 'Precip'], ['snow', 'New snow'], ['swe', 'Snow water']]) {
-      if (Object.keys(s[key] || {}).length) rows += '<tr><td style="padding:1px 6px;color:#666">' + label + '</td>' + wins.map(w => '<td style="padding:1px 6px;text-align:right">' + fmt(s[key][w]) + '</td>').join('') + '</tr>';
+      if (Object.keys(s[key] || {}).length) rows += '<tr><td style="padding:1px 6px;color:#666">' + label + '</td>' + wins.map(w => '<td style="padding:1px 6px;text-align:right">' + fmt(s[key][w]) + (key === 'precip' && s.pstale && s[key][w] != null ? '¡' : '') + '</td>').join('') + '</tr>';
     }
     let html = '<div style="font:13px system-ui;min-width:220px"><b>' + s.name + '</b> <span style="color:#666">' + (s.src === 'AgriMet' ? 'Reclamation AgriMet' : s.src) + (s.elev ? ' · ' + Math.round(s.elev) + ' ft' : '') + '</span>';
-    if (rows) html += '<table style="border-collapse:collapse;font-variant-numeric:tabular-nums;margin:6px 0 2px"><tr><th></th>' + wins.map(w => '<th style="padding:1px 6px;font-weight:600">' + w + 'h</th>').join('') + '</tr>' + rows + '</table><div style="font-size:11px;color:#666">inches' + (s.psrc === 'AgriMet' || s.src === 'AgriMet' ? ' · precipitation from Reclamation AgriMet, to the gauge’s newest reading' : s.psrc === 'HADS' ? ' · precipitation from NOAA HADS' : '') + '</div>';
+    if (rows) html += '<table style="border-collapse:collapse;font-variant-numeric:tabular-nums;margin:6px 0 2px"><tr><th></th>' + wins.map(w => '<th style="padding:1px 6px;font-weight:600">' + w + 'h</th>').join('') + '</tr>' + rows + '</table><div style="font-size:11px;color:#666">inches' + (s.psrc === 'AgriMet' || s.src === 'AgriMet' ? ' · precipitation from Reclamation AgriMet, to the gauge’s newest reading' : s.psrc === 'HADS' ? ' · precipitation from NOAA HADS' : '') + (s.pstale ? ' · ¡ not current: Reclamation’s server did not answer; totals as received ' + new Date(s.pstale * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '') + '</div>';
     else html += '<div style="margin:4px 0"></div>';
     if (s.temp) html += '<div>Temperature: <b>' + s.temp.now + '°F</b>' + (s.temp.max != null ? ' <span style="color:#666">(24 h ' + s.temp.min + '° to ' + s.temp.max + '°)</span>' : '') + '</div>' + tempSpark(s.temp.spark);
     if (s.wind) html += '<div>Wind: <b>' + (s.wind.spd != null ? s.wind.spd + ' mph' : '–') + '</b>' + (s.wind.gust != null ? ', gusting ' + s.wind.gust : '') + (s.wind.dir != null ? ', from ' + Math.round(s.wind.dir) + '°' : '') + (s.wind.max_gust != null ? ' <span style="color:#666">(24 h max gust ' + s.wind.max_gust + ')</span>' : '') + '</div>';
@@ -961,7 +961,7 @@
           const fill = (tempMode || windMode) ? binColor(v, bins) : (v <= 0 ? '#8891a0' : binColor(mag, bins));
           m = L.circleMarker([s.lat, s.lon], { radius: r, color: '#111', weight: 1, fillColor: fill, fillOpacity: .9 });
         }
-        const lbl = tempMode ? v + '°' : windMode ? (!s.wind.spd && !s.wind.gust ? 'calm' : (s.wind.spd != null ? s.wind.spd : '') + (s.wind.gust ? 'g' + s.wind.gust : '')) : fmt(v);
+        const lbl = tempMode ? v + '°' : windMode ? (!s.wind.spd && !s.wind.gust ? 'calm' : (s.wind.spd != null ? s.wind.spd : '') + (s.wind.gust ? 'g' + s.wind.gust : '')) : fmt(v) + (stMode === 'precip' && s.pstale ? '¡' : '');
         m.bindTooltip(String(lbl), { direction: 'top', offset: [0, -10], className: 'stlabel', opacity: .95 });
         stLabels.push([m.getLatLng(), String(lbl), null]);
       }

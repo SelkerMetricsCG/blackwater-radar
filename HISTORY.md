@@ -303,3 +303,20 @@ the state of open work is in `HANDOFF.md`.
   GRWW1 one NWS record with HADS totals. Log: pnw 99 of 118 AgriMet stations, imw 72 of 117, sierra 41 of 60, ne asked
   nothing, utco 50 of 82 with request 2 timing out on both tries (the retry did not save it).
 - Files: `HANDOFF.md`, `HISTORY.md`.
+
+## 2026-12-26: AgriMet keeps the last good totals when Reclamation's server does not answer
+- What: a station whose request got no answer (both tries failed, the time budget ran out, or the station list failed)
+  is filled from its last good record in `data/agrimet_cache.json` (new, in `cloud.py STATE_FILES`) for up to 3 h,
+  marked `pstale` with the time it was fetched; `merge_into_nws` passes the mark on. The map label reads `.38¡`, the
+  card puts `¡` after each precipitation value and says "not current: Reclamation's server did not answer; totals as
+  received 4:40 PM".
+- Why / who: Chris, 26 Dec 17:35: "keep the last good AgriMet values when a request times out but as an upside down !
+  next to it, indicating its not current". Written by a Sonnet agent to a design from this session, reviewed here.
+- Checked: on a real pnw pull with request 0 made to fail: 63 fresh + 36 carried, carried totals equal to the earlier
+  run's, EFHW's mark passed to its NWS record; with the clock moved 4 h on, nothing carried. Label and card seen in a
+  local build with the mark injected on EFHW. 621 tests pass (3 known local-only failures).
+- Judgment calls not yet approved: the 3 h limit (the age at which a silent NWS station is dropped); a gauge that
+  answered with nothing is not carried; carried totals also feed the station interpolation, unmarked there; the totals
+  still end at the gauge's reading of the earlier run, they are not recomputed.
+- Not checked: a real carried record on the live site; the state file's round trip through R2.
+- Files: `stations.py`, `cloud.py`, `map.html`, `tests/test_stations.py`, `CLAUDE.md`, `HANDOFF.md`, `HISTORY.md`.

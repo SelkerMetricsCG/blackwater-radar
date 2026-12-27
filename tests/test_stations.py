@@ -1,8 +1,19 @@
 """HADS parsing in stations.py (no network: fetch and the metadata cache are replaced)."""
 import datetime as dt
+import json
 import time
 
+import pytest
+
 import stations
+
+
+@pytest.fixture(autouse=True)
+def keep_file(monkeypatch, tmp_path):
+    """No test reads or writes the real data folder's AgriMet keep file."""
+    path = tmp_path / "agrimet_cache.json"
+    monkeypatch.setattr(stations, "AGRIMET_KEEP", str(path))
+    return path
 
 
 def test_a_gauge_with_only_blank_values_does_not_drop_the_rest(monkeypatch):
@@ -149,6 +160,90 @@ def test_agrimet_station_list_failure_returns_nothing_and_caches_nothing(monkeyp
     assert stations.agrimet(dt.datetime(2026, 12, 26, 15, 37), lines.append) == []
     assert not saved
     assert len(lines) == 1 and lines[0].startswith("agrimet station list failed: ")
+
+
+T0 = 1_000_000
+TOTALS = {1: 0.01, 3: 0.03, 6: 0.06, 12: 0.12, 24: 0.24}
+
+
+def _agrimet_run(monkeypatch, at, fails=(), blank=()):
+    """One run at epoch `at`, three stations, one a request; `fails` time out on both tries, `blank` send an empty column."""
+    now = dt.datetime(2026, 12, 26, 15, 37)
+    hourly = [(h, 12.10 - 0.01 * h) for h in range(0, 30)]
+    meta = {s: {"name": s, "lat": 47.0, "lon": -120.0, "elev": 1000, "page": ""} for s in ("aaaa", "bbbb", "cccc")}
+
+    def fetch(url, **kw):
+        sid = url.split("list=")[1].split("%20")[0]
+        if sid in fails:
+            raise TimeoutError("timed out")
+        return _agrimet_csv(now, {sid: (0, 37, [] if sid in blank else hourly)}).encode()
+
+    lines = []
+    monkeypatch.setattr(stations, "AGRIMET_CHUNK", 1)
+    monkeypatch.setattr(stations, "_cache", lambda: {"_t": 0, "agrimet_meta": meta})
+    monkeypatch.setattr(stations, "fetch", fetch)
+    monkeypatch.setattr(stations.time, "time", lambda: at)
+    monkeypatch.setattr(stations.time, "sleep", lambda s: None)
+    return {r["id"]: r for r in stations.agrimet(now, lines.append)}, lines
+
+
+def _kept(keep_file):
+    return {k: v["t"] for k, v in json.loads(keep_file.read_text(encoding="utf-8")).items()}
+
+
+def test_agrimet_carries_the_last_good_record_when_a_request_times_out(monkeypatch, keep_file):
+    first, lines = _agrimet_run(monkeypatch, T0)
+    assert _kept(keep_file) == {"AAAA": T0, "BBBB": T0, "CCCC": T0}
+    assert lines[-1] == "agrimet: 3 of 3 stations reporting"
+    out, lines = _agrimet_run(monkeypatch, T0 + 3600, fails=("aaaa",))
+    assert sorted(out) == ["AAAA", "BBBB", "CCCC"]
+    assert out["AAAA"]["pstale"] == T0 and out["AAAA"]["precip"] == TOTALS == first["AAAA"]["precip"]   # int window keys
+    assert "pstale" not in out["BBBB"] and "pstale" not in out["CCCC"]
+    assert lines[-1] == "agrimet: 2 of 3 stations reporting, 1 carried from an earlier run"
+    # the carried record keeps its original time, so it ages out, and is never stored marked
+    assert _kept(keep_file) == {"AAAA": T0, "BBBB": T0 + 3600, "CCCC": T0 + 3600}
+    assert not any("pstale" in v["rec"] for v in json.loads(keep_file.read_text(encoding="utf-8")).values())
+
+
+def test_agrimet_does_not_carry_a_record_older_than_the_limit(monkeypatch, keep_file):
+    _agrimet_run(monkeypatch, T0)
+    out, _ = _agrimet_run(monkeypatch, T0 + stations.AGRIMET_KEEP_H * 3600 + 1, fails=("aaaa",))
+    assert sorted(out) == ["BBBB", "CCCC"]
+    assert sorted(_kept(keep_file)) == ["BBBB", "CCCC"]
+
+
+def test_agrimet_does_not_carry_over_a_blank_column_from_an_answered_request(monkeypatch):
+    _agrimet_run(monkeypatch, T0)
+    out, _ = _agrimet_run(monkeypatch, T0 + 3600, blank=("aaaa",))
+    assert sorted(out) == ["BBBB", "CCCC"]
+
+
+def test_agrimet_carries_stations_the_time_budget_never_reached(monkeypatch):
+    _agrimet_run(monkeypatch, T0)
+    monkeypatch.setattr(stations, "AGRIMET_BUDGET_S", 0)
+    out, _ = _agrimet_run(monkeypatch, T0 + 3600)
+    assert {k: r["pstale"] for k, r in out.items()} == {"AAAA": T0, "BBBB": T0, "CCCC": T0}
+
+
+def test_agrimet_station_list_failure_returns_the_kept_records(monkeypatch):
+    _agrimet_run(monkeypatch, T0)
+
+    def down(url, **kw):
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(stations, "_cache", lambda: {"_t": 0})
+    monkeypatch.setattr(stations, "fetch", down)
+    monkeypatch.setattr(stations.time, "time", lambda: T0 + 3600)
+    out = stations.agrimet(dt.datetime(2026, 12, 26, 16, 37), lambda *a: None)
+    assert sorted(r["id"] for r in out) == ["AAAA", "BBBB", "CCCC"]
+    assert all(r["pstale"] == T0 and r["precip"] == TOTALS for r in out)
+
+
+def test_merge_keeps_the_not_current_mark_on_the_nws_record():
+    nws = {"id": "EFHW", "src": "NWS", "precip": {}, "snow": {}, "swe": {}}
+    ag = {"id": "EFHW", "src": "AgriMet", "precip": {24: 0.39}, "snow": {}, "swe": {}, "pstale": T0}
+    out = stations.merge_into_nws([nws, ag])
+    assert len(out) == 1 and out[0]["pstale"] == T0
 
 
 def test_agrimet_precip_joins_the_nws_record_of_the_same_station():

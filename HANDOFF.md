@@ -43,8 +43,10 @@ Pushes and deploys: Chris runs them from Run-button blocks (format in `../CLAUDE
 - 2026-12-26: AgriMet rain gauges added to the weather-stations layer (`stations.agrimet`; Chris: Entiat Fish Hatchery had
   precipitation on weather.gov, none on the map), and HADS gauges folded into the NWS dot of the same id (54 pnw stations
   were drawn twice; Chris: "Merge them"). LIVE and checked on the 17:16 pnw file (`c8af59e`, deploy 8006b38b): no id
-  twice, EFHW 24 h 0.38 in from AgriMet, 99 of 118 AgriMet stations. Open: usbr.gov times out now and then (utco lost one
-  request of three at 17:04 even with the retry, 50 of 82), so AgriMet dots can drop out for an hour; the station card's
+  twice, EFHW 24 h 0.38 in from AgriMet, 99 of 118 AgriMet stations. usbr.gov times out now and then (utco lost one request
+  of three at 17:04 even with the retry), so since 2026-12-26 evening those stations keep their last good totals for up
+  to 3 h, marked `¡` (Chris asked; check a real carried record on the live site when a run logs "carried from an earlier
+  run"). Open: the station card's
   HADS credit line was not looked at in a browser; six judgment calls wait for Chris in the `HISTORY.md` entries (all
   AgriMet stations, not only EFHW; the jump and wander guards; merged dots lose the water.noaa.gov link).
 - Agent worktrees still on disk: `.claude/worktrees/agent-a62c825cd45920185`, `agent-a847408390b66be66` (branches merged).

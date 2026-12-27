@@ -254,6 +254,39 @@ AGRIMET_MAX_STEP = 1.0       # inches between consecutive readings; more is a re
 AGRIMET_MAX_FALL = 0.05      # inches; an accumulator that falls by more within the longest window gets no totals at all
 AGRIMET_STATES = {"WA", "OR", "ID", "MT", "UT", "NV", "CO", "WY", "CA"}   # states in Reclamation's station list, 2026-12-26
 AGRIMET_BUDGET_S = 150       # no new data request after this long: usbr.gov is slow from GitHub's runners
+AGRIMET_KEEP = os.path.join(DATA, "agrimet_cache.json")   # each station's last good record, for when its request fails
+AGRIMET_KEEP_H = 3           # hours a kept record may stand in; judgment call 2026-12-26, the age a silent NWS station is dropped at
+
+
+def _agrimet_kept():
+    """{ID: {"t": epoch fetched, "rec": record}}; {} if the file is missing or unreadable."""
+    try:
+        with open(AGRIMET_KEEP, encoding="utf-8") as f:
+            kept = json.load(f)
+        for e in kept.values():
+            e["rec"]["precip"] = {int(w): v for w, v in e["rec"]["precip"].items()}   # JSON made the window keys strings
+            e["t"] = int(e["t"])
+        return kept
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {}
+
+
+def _agrimet_keep(kept, fresh):
+    """Fresh records replace their entries; the rest keep their old time, and all past the limit are dropped."""
+    now = int(time.time())
+    kept = dict(kept, **{r["id"]: {"t": now, "rec": r} for r in fresh})
+    kept = {k: e for k, e in kept.items() if now - e["t"] <= AGRIMET_KEEP_H * 3600}
+    os.makedirs(os.path.dirname(AGRIMET_KEEP), exist_ok=True)
+    tmp = AGRIMET_KEEP + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(kept, f, separators=(",", ":"))
+    os.replace(tmp, AGRIMET_KEEP)
+
+
+def _agrimet_carried(kept, ids):
+    """Copies of the kept records of `ids` still young enough, marked `pstale` with the time they were fetched."""
+    now = time.time()
+    return [dict(kept[i]["rec"], pstale=kept[i]["t"]) for i in ids if i in kept and now - kept[i]["t"] <= AGRIMET_KEEP_H * 3600]
 
 
 def agrimet(now, log):
@@ -273,7 +306,11 @@ def agrimet(now, log):
 
     usbr.gov is slow from GitHub's runners (first live runs, 2026-12-26: 3 pnw requests took 6 min and one failed after two
     60 s timeouts; ne, with no AgriMet stations, spent 2 min failing on the station list). So: nothing is fetched for a
-    region without AgriMet states, requests get one 45 s try, failures one more after the rest, all within AGRIMET_BUDGET_S."""
+    region without AgriMet states, requests get one 45 s try, failures one more after the rest, all within AGRIMET_BUDGET_S.
+
+    A station whose request never got an answer (or the whole list, if the station list fails) is filled from its last good
+    record in AGRIMET_KEEP, up to AGRIMET_KEEP_H old, marked `pstale`. An answered request with nothing usable for a station
+    is not a timeout, so nothing is carried for it."""
     if not AGRIMET_STATES & set(region.cfg()["states"]):
         return []
     cache = _cache()
@@ -283,7 +320,12 @@ def agrimet(now, log):
             features = json.loads(fetch(AGRIMET_LIST, timeout=45, tries=1)).get("features", [])
         except Exception as e:  # noqa: BLE001
             log("agrimet station list failed: %r" % e)          # not cached: the next run asks again
-            return []
+            kept = _agrimet_kept()
+            carried = _agrimet_carried(kept, sorted(kept))
+            if carried:
+                _agrimet_keep(kept, [])
+                log("agrimet: %d carried from an earlier run" % len(carried))
+            return carried
         for f in features:
             try:
                 p = f["properties"]
@@ -309,6 +351,7 @@ def agrimet(now, log):
     chunks = [ids[i:i + AGRIMET_CHUNK] for i in range(0, len(ids), AGRIMET_CHUNK)]
     queue = collections.deque((n, False) for n in range(len(chunks)))         # (request number, is the retry)
     t_start, asked, done = time.monotonic(), 0, 0
+    unanswered = set(range(len(chunks)))
     while queue:
         if time.monotonic() - t_start >= AGRIMET_BUDGET_S:
             log("agrimet: time budget spent, %d of %d requests done" % (done, len(chunks)))
@@ -329,6 +372,7 @@ def agrimet(now, log):
                 queue.append((n, True))
             continue
         done += 1
+        unanswered.discard(n)
         if again:
             log("agrimet request %d recovered on retry" % n)
         cols = [(k, h.strip().lower()[:-3]) for k, h in enumerate(rows[0]) if h.strip().lower().endswith("_pc")]
@@ -369,8 +413,13 @@ def agrimet(now, log):
         m = meta[sid]
         out.append({"id": sid.upper(), "name": m["name"], "src": "AgriMet", "lat": m["lat"], "lon": m["lon"], "elev": m.get("elev"),
                     "precip": precip, "snow": {}, "swe": {}, "link": AGRIMET_PAGE + m["page"] if m.get("page") else None})
-    log("agrimet: %d of %d stations reporting" % (len(out), len(ids)))
-    return out
+    kept = _agrimet_kept()
+    carried = _agrimet_carried(kept, [s.upper() for n in sorted(unanswered) for s in chunks[n]])
+    if done or carried:
+        _agrimet_keep(kept, out)
+    log("agrimet: %d of %d stations reporting%s"
+        % (len(out), len(ids), ", %d carried from an earlier run" % len(carried) if carried else ""))
+    return out + carried
 
 
 def merge_into_nws(stations):
@@ -390,6 +439,8 @@ def merge_into_nws(stations):
                 if wet(s):
                     n["precip"] = s["precip"]
                     n["psrc"] = src
+                    if s.get("pstale"):
+                        n["pstale"] = s["pstale"]
             elif src == "HADS":
                 continue
             if src == "HADS":

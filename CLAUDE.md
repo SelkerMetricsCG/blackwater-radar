@@ -167,6 +167,9 @@ npx wrangler deploy      # Worker "radar": ./web plus site_worker.js; Node must 
   the NWS feed has no precipitation at all, so a non-airport NWS dot has precipitation only through one of these two.
   usbr.gov drops or stalls about one request in three (GitHub's runners and this PC alike), so each request gets one 45 s
   try and one retry inside a 150 s budget, and regions with no AgriMet state (`AGRIMET_STATES`; ne) ask nothing.
+  A station whose request got no answer keeps its last good totals for up to 3 h (`agrimet_cache.json`, in `cloud.py
+  STATE_FILES`), marked `pstale` (epoch fetched); the page shows `¡` beside each such value and says when it was
+  received (Chris, 2026-12-26). A gauge that answered with nothing is not carried.
   Guards and what set them are in the function's docstring. Data are preliminary (Reclamation's notice).
 - SNOTEL is pulled once per hourly run by `snotel.py` (74 h hourly incl. soil sensors, SCAN soil sites, BC automated
   pillows daily); `stations.py` takes its records from there. New snow from any depth sensor is `newsnow.py`'s storm
